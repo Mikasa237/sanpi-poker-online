@@ -127,9 +127,16 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 7000);
         try {
+          if (/\.(?:free\.pinggy\.net|run\.pinggy-free\.link)$/i.test(new URL(baseUrl).hostname)) {
+            await fetch(`${baseUrl}/api/health?t=${Date.now()}`, {
+              mode: "no-cors",
+              cache: "no-store",
+              signal: controller.signal
+            });
+            return true;
+          }
           const response = await fetch(`${baseUrl}/api/health?t=${Date.now()}`, {
             cache: "no-store",
-            headers: { "X-Pinggy-No-Screen": "true" },
             signal: controller.signal
           });
           if (!response.ok) return false;

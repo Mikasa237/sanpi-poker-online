@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 $mutex = [System.Threading.Mutex]::new($false, "Local\SanpiPokerPinggy")
 if (-not $mutex.WaitOne(0)) {
@@ -111,6 +111,17 @@ function Test-PublicTunnel([string]$url) {
   }
 }
 
+function Invoke-GitQuiet([string[]]$arguments) {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    & git @arguments 2>$null | Out-Null
+    return $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $previous
+  }
+}
+
 function Publish-TunnelUrl([string]$url) {
   if ($script:lastNtfyUrl -ne $url) {
     try {
@@ -131,7 +142,7 @@ function Publish-TunnelUrl([string]$url) {
 
   Push-Location $repoRoot
   try {
-    git pull --rebase --autostash origin main 2>&1 | Out-Null
+    Invoke-GitQuiet @("pull", "--rebase", "--autostash", "origin", "main") | Out-Null
     $payload = [ordered]@{
       url = $url
       updatedAt = (Get-Date).ToUniversalTime().ToString("o")
@@ -141,19 +152,19 @@ function Publish-TunnelUrl([string]$url) {
       $payload,
       (New-Object System.Text.UTF8Encoding($false))
     )
-    git add -- tunnel.json
-    git diff --cached --quiet
-    if ($LASTEXITCODE -ne 0) {
-      git commit -m "Update Sanpi Poker tunnel endpoint" 2>&1 | Out-Null
-      if ($LASTEXITCODE -ne 0) {
+    Invoke-GitQuiet @("add", "--", "tunnel.json") | Out-Null
+    $diffCode = Invoke-GitQuiet @("diff", "--cached", "--quiet")
+    if ($diffCode -ne 0) {
+      $commitCode = Invoke-GitQuiet @("commit", "-m", "Update Sanpi Poker tunnel endpoint")
+      if ($commitCode -ne 0) {
         throw "无法提交隧道地址。"
       }
     }
-    git push origin main 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-      git pull --rebase --autostash origin main 2>&1 | Out-Null
-      git push origin main 2>&1 | Out-Null
-      if ($LASTEXITCODE -ne 0) {
+    $pushCode = Invoke-GitQuiet @("push", "origin", "main")
+    if ($pushCode -ne 0) {
+      Invoke-GitQuiet @("pull", "--rebase", "--autostash", "origin", "main") | Out-Null
+      $pushCode = Invoke-GitQuiet @("push", "origin", "main")
+      if ($pushCode -ne 0) {
         throw "无法推送隧道地址。"
       }
     }
