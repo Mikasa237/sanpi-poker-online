@@ -82,29 +82,45 @@
       }
 
       async function fetchPublishedUrls() {
-        const responses = await Promise.allSettled([
-          fetchNtfyUrls(),
-          ...RUNTIME_URLS.map((url) => fetchJson(url))
-        ]);
-        const candidates = new Set();
-        for (const result of responses) {
+        const valid = (entry) => {
+          const candidate = String(entry || "").replace(/\/+$/, "");
+          return /^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+\.(?:app\.lhr\.life|free\.pinggy\.net|run\.pinggy-free\.link))$/i.test(
+            candidate
+          )
+            ? candidate
+            : "";
+        };
+        const runtimeCandidates = new Set();
+        const runtimeResponses = await Promise.allSettled(
+          RUNTIME_URLS.map((url) => fetchJson(url))
+        );
+        for (const result of runtimeResponses) {
           if (result.status !== "fulfilled") continue;
           const value = result.value;
           const entries = Array.isArray(value)
             ? value
             : [value].filter(Boolean).map((item) => item.url);
           for (const entry of entries) {
-            const candidate = String(entry || "").replace(/\/+$/, "");
-            if (
-              /^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+\.(?:app\.lhr\.life|free\.pinggy\.net|run\.pinggy-free\.link))$/i.test(
-                candidate
-              )
-            ) {
-              candidates.add(candidate);
-            }
+            const candidate = valid(entry);
+            if (candidate) runtimeCandidates.add(candidate);
           }
         }
-        return Array.from(candidates);
+        const ntfyCandidates = [];
+        try {
+          for (const entry of await fetchNtfyUrls()) {
+            const candidate = valid(entry);
+            if (
+              candidate &&
+              !runtimeCandidates.has(candidate) &&
+              !ntfyCandidates.includes(candidate)
+            ) {
+              ntfyCandidates.push(candidate);
+            }
+          }
+        } catch {
+          // The published tunnel.json remains the primary source.
+        }
+        return Array.from(runtimeCandidates).concat(ntfyCandidates.slice(0, 8));
       }
 
       async function healthCheck(baseUrl) {
