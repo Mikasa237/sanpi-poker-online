@@ -188,6 +188,19 @@ test("room codes, nickname uniqueness, capacity and spectators work", async (t) 
 
   const health = await fetch(`${server.baseUrl}/api/health`);
   assert.equal(health.status, 200);
+  const preflight = await fetch(`${server.baseUrl}/api/health`, {
+    method: "OPTIONS",
+    headers: {
+      origin: "https://cdn.jsdelivr.net",
+      "access-control-request-headers": "x-pinggy-no-screen"
+    }
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+  assert.match(
+    preflight.headers.get("access-control-allow-headers") || "",
+    /x-pinggy-no-screen/i
+  );
   const privateFile = await fetch(`${server.baseUrl}/server.js`);
   assert.equal(privateFile.status, 404);
   for (const route of ["/", "/index.html"]) {

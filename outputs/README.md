@@ -83,5 +83,7 @@ npm run test:browser
 
 - `outputs/Dockerfile` 与根目录 `docker-compose.yml` 可构建 Node 22 容器。
 - `render.yaml` 提供 Render Blueprint；内存房间会在免费实例休眠或重启后清空。
-- 仓库根目录 `launch.svg`、`launch.html`、`tunnel.json` 用于固定跳转页读取最新公网隧道地址。公网入口本身需要可长期在线的隧道或云主机，临时隧道地址会随重建变化。
+- 仓库根目录 `launch.svg`、`launch.html`、`tunnel.json` 用于固定跳转页读取最新公网隧道地址。
+- `tools/sanpi-tunnel.ps1` 会保持本机服务与 Pinggy 隧道在线；Pinggy 匿名隧道约 60 分钟到期后，守护程序会自动重建并更新 `tunnel.json` 与 ntfy 发布地址，固定入口随后自动指向新地址。
+- 免费匿名隧道没有可用性保证，也可能在部分国内运营商网络被限制。若需要长期固定且国内直连稳定的网址，仍建议使用备案域名加国内云主机，或已开通的国内穿透节点。
 

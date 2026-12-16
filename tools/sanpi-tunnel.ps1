@@ -1,6 +1,6 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 
-$mutex = [System.Threading.Mutex]::new($false, "Local\SanpiPokerTunnel")
+$mutex = [System.Threading.Mutex]::new($false, "Local\SanpiPokerPinggy")
 if (-not $mutex.WaitOne(0)) {
   exit 0
 }
@@ -10,13 +10,21 @@ $stateDir = Join-Path $env:LOCALAPPDATA "SanpiPoker"
 $logDir = Join-Path $stateDir "logs"
 $secretFile = Join-Path $stateDir "session-secret.txt"
 $hostIssueSecretFile = Join-Path $stateDir "host-issue-secret.txt"
-$cloudflared = Join-Path $repoRoot "work\cloudflared\node_modules\@botharness\cloudflared-win32-x64\bin\cloudflared.exe"
 $serverDir = Join-Path $repoRoot "outputs"
 $runtimeFile = Join-Path $repoRoot "tunnel.json"
 $ntfyTopic = "sanpi-1967e892780a467d91b8d4ae"
+$sshExe = Join-Path $env:SystemRoot "System32\OpenSSH\ssh.exe"
+$nodeCandidates = @(
+  "C:\Users\21802\.local\bin\node.exe",
+  "C:\Program Files\nodejs\node.exe"
+)
 
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+
+function Write-Log([string]$name, [string]$message) {
+  Add-Content -LiteralPath (Join-Path $logDir $name) -Value "$(Get-Date -Format o) $message"
+}
 
 function New-RandomSecret {
   $bytes = New-Object byte[] 48
@@ -38,12 +46,27 @@ if (-not (Test-Path $hostIssueSecretFile)) {
 
 $env:SESSION_SECRET = (Get-Content -Raw $secretFile).Trim()
 $env:HOST_ISSUE_SECRET = (Get-Content -Raw $hostIssueSecretFile).Trim()
-$env:GIT_SSH_COMMAND = "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+$env:GIT_TERMINAL_PROMPT = "0"
+
+function Resolve-NodeExe {
+  $command = Get-Command node.exe -ErrorAction SilentlyContinue
+  if ($command -and $command.Source) {
+    return $command.Source
+  }
+  foreach ($candidate in $nodeCandidates) {
+    if (Test-Path -LiteralPath $candidate) {
+      return $candidate
+    }
+  }
+  throw "找不到 node.exe，无法启动三皮牌局服务。"
+}
+
+$nodeExe = Resolve-NodeExe
 
 function Test-LocalServer {
   try {
     $response = Invoke-WebRequest -UseBasicParsing `
-      -Uri "http://127.0.0.1:3000/api/health" -TimeoutSec 2
+      -Uri "http://127.0.0.1:3000/api/health" -TimeoutSec 3
     return $response.StatusCode -eq 200
   } catch {
     return $false
@@ -54,9 +77,10 @@ function Start-LocalServer {
   if (Test-LocalServer) {
     return
   }
-  $stdout = Join-Path $logDir "server.out.log"
-  $stderr = Join-Path $logDir "server.err.log"
-  $server = Start-Process -FilePath "node.exe" `
+  $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+  $stdout = Join-Path $logDir "server-$stamp.out.log"
+  $stderr = Join-Path $logDir "server-$stamp.err.log"
+  $server = Start-Process -FilePath $nodeExe `
     -ArgumentList "server.js" `
     -WorkingDirectory $serverDir `
     -WindowStyle Hidden `
@@ -72,6 +96,21 @@ function Start-LocalServer {
   throw "本地牌桌服务未能在 10 秒内启动。"
 }
 
+function Test-PublicTunnel([string]$url) {
+  if (-not $url) {
+    return $false
+  }
+  try {
+    $response = Invoke-RestMethod -UseBasicParsing `
+      -Uri "$url/api/health?t=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())" `
+      -Headers @{ "X-Pinggy-No-Screen" = "true" } `
+      -TimeoutSec 20
+    return $response.ok -eq $true
+  } catch {
+    return $false
+  }
+}
+
 function Publish-TunnelUrl([string]$url) {
   if ($script:lastNtfyUrl -ne $url) {
     try {
@@ -79,11 +118,10 @@ function Publish-TunnelUrl([string]$url) {
         -Method Post `
         -Uri "https://ntfy.sh/$ntfyTopic" `
         -Body $url `
-        -TimeoutSec 12 | Out-Null
+        -TimeoutSec 15 | Out-Null
       $script:lastNtfyUrl = $url
     } catch {
-      Add-Content -LiteralPath (Join-Path $logDir "publish.err.log") `
-        -Value "$(Get-Date -Format o) ntfy: $($_.Exception.Message)"
+      Write-Log "watchdog.err.log" "ntfy 发布失败：$($_.Exception.Message)"
     }
   }
 
@@ -91,29 +129,33 @@ function Publish-TunnelUrl([string]$url) {
     return
   }
 
-  $payload = [ordered]@{
-    url = $url
-    updatedAt = (Get-Date).ToUniversalTime().ToString("o")
-  } | ConvertTo-Json
-  [System.IO.File]::WriteAllText(
-    $runtimeFile,
-    $payload,
-    (New-Object System.Text.UTF8Encoding($false))
-  )
-
   Push-Location $repoRoot
   try {
+    git pull --rebase --autostash origin main 2>&1 | Out-Null
+    $payload = [ordered]@{
+      url = $url
+      updatedAt = (Get-Date).ToUniversalTime().ToString("o")
+    } | ConvertTo-Json
+    [System.IO.File]::WriteAllText(
+      $runtimeFile,
+      $payload,
+      (New-Object System.Text.UTF8Encoding($false))
+    )
     git add -- tunnel.json
     git diff --cached --quiet
     if ($LASTEXITCODE -ne 0) {
-      git commit -m "Update Sanpi Poker tunnel endpoint"
+      git commit -m "Update Sanpi Poker tunnel endpoint" 2>&1 | Out-Null
       if ($LASTEXITCODE -ne 0) {
         throw "无法提交隧道地址。"
       }
     }
-    git push origin main
+    git push origin main 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) {
-      throw "无法推送隧道地址。"
+      git pull --rebase --autostash origin main 2>&1 | Out-Null
+      git push origin main 2>&1 | Out-Null
+      if ($LASTEXITCODE -ne 0) {
+        throw "无法推送隧道地址。"
+      }
     }
     $script:publishedUrl = $url
   } finally {
@@ -121,87 +163,93 @@ function Publish-TunnelUrl([string]$url) {
   }
 }
 
-function Test-PublicTunnel([string]$url) {
-  if (-not $url) {
-    return $false
+function Start-PinggyTunnel {
+  if (-not (Test-Path -LiteralPath $sshExe)) {
+    throw "找不到 ssh.exe。"
   }
-  try {
-    $response = Invoke-WebRequest -UseBasicParsing `
-      -Uri "$url/api/health" -TimeoutSec 6
-    return $response.StatusCode -eq 200
-  } catch {
-    return $false
-  }
-}
-
-function Start-Tunnel {
-  if (-not (Test-Path $cloudflared)) {
-    throw "找不到 cloudflared.exe。"
-  }
-  $stdout = Join-Path $logDir "tunnel.out.log"
-  $stderr = Join-Path $logDir "tunnel.err.log"
-  $process = Start-Process -FilePath $cloudflared `
-    -ArgumentList @("tunnel", "--url", "http://127.0.0.1:3000", "--no-autoupdate", "--protocol", "http2") `
+  $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+  $stdout = Join-Path $logDir "pinggy-$stamp.out.log"
+  $stderr = Join-Path $logDir "pinggy-$stamp.err.log"
+  $process = Start-Process -FilePath $sshExe `
+    -ArgumentList @(
+      "-T",
+      "-o", "StrictHostKeyChecking=no",
+      "-o", "UserKnownHostsFile=NUL",
+      "-o", "ServerAliveInterval=30",
+      "-o", "ExitOnForwardFailure=yes",
+      "-p", "443",
+      "-R0:localhost:3000",
+      "a.pinggy.io"
+    ) `
     -WindowStyle Hidden `
     -PassThru `
     -RedirectStandardOutput $stdout `
     -RedirectStandardError $stderr
 
-  for ($attempt = 0; $attempt -lt 120; $attempt += 1) {
+  for ($attempt = 0; $attempt -lt 160; $attempt += 1) {
     Start-Sleep -Milliseconds 250
-    $log = if (Test-Path $stderr) {
-      Get-Content -Raw $stderr
-    } else {
-      ""
-    }
-    $match = [regex]::Match($log, "https://[a-z0-9-]+\.trycloudflare\.com")
-    if ($match.Success) {
-      $script:tunnelUrl = $match.Value
-      return $process
+    foreach ($path in @($stdout, $stderr)) {
+      if (-not (Test-Path -LiteralPath $path)) {
+        continue
+      }
+      $text = Get-Content -LiteralPath $path -Raw -ErrorAction SilentlyContinue
+      if (-not $text) {
+        continue
+      }
+      $match = [regex]::Match($text, "https://[a-z0-9-]+\.free\.pinggy\.net")
+      if ($match.Success) {
+        return @{
+          Process = $process
+          Url = $match.Value
+        }
+      }
     }
     if ($process.HasExited) {
-      throw "cloudflared 在生成公网地址前退出。"
+      throw "Pinggy 在生成公网地址前退出。"
     }
   }
-  throw "cloudflared 未能在 30 秒内生成公网地址。"
+  if (-not $process.HasExited) {
+    Stop-Process -Id $process.Id -Force
+  }
+  throw "Pinggy 未能在 40 秒内生成公网地址。"
 }
 
 try {
   while ($true) {
     try {
       Start-LocalServer | Out-Null
-      $tunnel = Start-Tunnel
-      $tunnelFailures = 0
-      while (-not $tunnel.HasExited) {
+      $tunnel = Start-PinggyTunnel
+      $tunnelUrl = $tunnel.Url
+      $tunnelProcess = $tunnel.Process
+      $failures = 0
+      Write-Log "watchdog.log" "Pinggy 隧道已创建：$tunnelUrl"
+
+      while (-not $tunnelProcess.HasExited) {
         if (-not (Test-LocalServer)) {
           Start-LocalServer | Out-Null
         }
         try {
-          Publish-TunnelUrl $script:tunnelUrl
+          Publish-TunnelUrl $tunnelUrl
         } catch {
-          Add-Content -LiteralPath (Join-Path $logDir "publish.err.log") `
-            -Value "$(Get-Date -Format o) $($_.Exception.Message)"
+          Write-Log "publish.err.log" $_.Exception.Message
         }
-        if (Test-PublicTunnel $script:tunnelUrl) {
-          $tunnelFailures = 0
+        if (Test-PublicTunnel $tunnelUrl) {
+          $failures = 0
         } else {
-          $tunnelFailures += 1
-          Add-Content -LiteralPath (Join-Path $logDir "watchdog.err.log") `
-            -Value "$(Get-Date -Format o) 公网隧道健康检查失败（$tunnelFailures/3）。"
-          if ($tunnelFailures -ge 3) {
-            Add-Content -LiteralPath (Join-Path $logDir "watchdog.err.log") `
-              -Value "$(Get-Date -Format o) 连续三次失败，重建 Cloudflare 隧道。"
-            if (-not $tunnel.HasExited) {
-              Stop-Process -Id $tunnel.Id -Force
+          $failures += 1
+          Write-Log "watchdog.err.log" "公网健康检查失败（$failures/3）。"
+          if ($failures -ge 3) {
+            Write-Log "watchdog.log" "连续三次失败，重建 Pinggy 隧道。"
+            if (-not $tunnelProcess.HasExited) {
+              Stop-Process -Id $tunnelProcess.Id -Force
             }
             break
           }
         }
-        Start-Sleep -Seconds 10
+        Start-Sleep -Seconds 15
       }
     } catch {
-      Add-Content -LiteralPath (Join-Path $logDir "watchdog.err.log") `
-        -Value "$(Get-Date -Format o) $($_.Exception.Message)"
+      Write-Log "watchdog.err.log" $_.Exception.Message
       Start-Sleep -Seconds 5
     }
   }
@@ -209,3 +257,4 @@ try {
   $mutex.ReleaseMutex()
   $mutex.Dispose()
 }
+

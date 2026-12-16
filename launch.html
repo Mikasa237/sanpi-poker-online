@@ -178,6 +178,7 @@
         try {
           const response = await fetch(`${baseUrl}/api/health?t=${Date.now()}`, {
             cache: "no-store",
+            headers: { "X-Pinggy-No-Screen": "true" },
             signal: controller.signal
           });
           if (!response.ok) return false;
@@ -204,7 +205,11 @@
             runtime = await fetchJson(CDN_URL);
           }
           const baseUrl = String(runtime.url || "").replace(/\/+$/, "");
-          if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(baseUrl)) {
+          if (
+            !/^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+\.(?:app\.lhr\.life|free\.pinggy\.net|run\.pinggy-free\.link))$/i.test(
+              baseUrl
+            )
+          ) {
             throw new Error("当前牌桌地址尚未发布");
           }
           const target = targetFor(baseUrl);

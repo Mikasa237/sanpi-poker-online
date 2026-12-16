@@ -95,7 +95,11 @@
             : [value].filter(Boolean).map((item) => item.url);
           for (const entry of entries) {
             const candidate = String(entry || "").replace(/\/+$/, "");
-            if (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(candidate)) {
+            if (
+              /^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+\.(?:app\.lhr\.life|free\.pinggy\.net|run\.pinggy-free\.link))$/i.test(
+                candidate
+              )
+            ) {
               candidates.add(candidate);
             }
           }
@@ -109,6 +113,7 @@
         try {
           const response = await fetch(`${baseUrl}/api/health?t=${Date.now()}`, {
             cache: "no-store",
+            headers: { "X-Pinggy-No-Screen": "true" },
             signal: controller.signal
           });
           if (!response.ok) return false;
