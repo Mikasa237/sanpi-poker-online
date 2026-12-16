@@ -2,7 +2,23 @@
 
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { chromium } = require("./browser-tools/node_modules/playwright-core");
+let chromium = null;
+for (const candidate of [
+  process.env.PLAYWRIGHT_CORE_PATH,
+  "./browser-tools/node_modules/playwright-core",
+  "C:/Users/21802/.workbuddy/binaries/node/workspace/node_modules/playwright-core"
+]) {
+  if (!candidate) continue;
+  try {
+    ({ chromium } = require(candidate));
+    break;
+  } catch {
+    // Try the next local runtime.
+  }
+}
+if (!chromium) {
+  throw new Error("playwright-core is required for browser smoke tests");
+}
 
 process.env.SESSION_SECRET = "identity-orientation-test-secret";
 process.env.HOST_ISSUE_SECRET = "identity-orientation-host-secret";
@@ -83,6 +99,29 @@ async function assertStaticMobileProfile(browser, options, label) {
     state: "visible",
     timeout: 10000
   });
+  const full = await profilePage.evaluate(() => ({
+    bodyClass: document.body.classList.contains("performance-lite"),
+    htmlClass: document.documentElement.classList.contains("performance-lite"),
+    noMotion: document.body.classList.contains("no-motion")
+  }));
+  assert.equal(full.bodyClass, false, `${label} defaults to full effects`);
+  assert.equal(full.htmlClass, false, `${label} html defaults to full effects`);
+  assert.equal(full.noMotion, false, `${label} motion defaults on`);
+
+  await profilePage.evaluate(() => {
+    localStorage.setItem(
+      "sanpi-online-preferences",
+      JSON.stringify({
+        sound: true,
+        motion: true,
+        performanceMode: "lite",
+        effectsChosen: true,
+        localChatMuted: false
+      })
+    );
+  });
+  await profilePage.reload();
+  await profilePage.locator("#entryScreen").waitFor({ state: "visible" });
   const lite = await profilePage.evaluate(() => ({
     bodyClass: document.body.classList.contains("performance-lite"),
     htmlClass: document.documentElement.classList.contains("performance-lite"),
@@ -92,32 +131,11 @@ async function assertStaticMobileProfile(browser, options, label) {
       document.querySelector(".loading-mark")
     ).animationName
   }));
-  assert.equal(lite.bodyClass, true, `${label} body profile`);
-  assert.equal(lite.htmlClass, true, `${label} html profile`);
-  assert.equal(lite.noMotion, true, `${label} no-motion`);
-  assert.equal(lite.ambientDisplay, "none", `${label} ambient hidden`);
-  assert.equal(lite.loadingAnimation, "none", `${label} CSS animation`);
-
-  await profilePage.evaluate(() => {
-    localStorage.setItem(
-      "sanpi-online-preferences",
-      JSON.stringify({
-        sound: true,
-        motion: true,
-        performanceMode: "full",
-        localChatMuted: false
-      })
-    );
-  });
-  await profilePage.reload();
-  await profilePage.locator("#entryScreen").waitFor({ state: "visible" });
-  assert.equal(
-    await profilePage.evaluate(() =>
-      document.body.classList.contains("performance-lite")
-    ),
-    false,
-    `${label} saved full mode should be respected`
-  );
+  assert.equal(lite.bodyClass, true, `${label} saved lite body`);
+  assert.equal(lite.htmlClass, true, `${label} saved lite html`);
+  assert.equal(lite.noMotion, true, `${label} saved no-motion`);
+  assert.equal(lite.ambientDisplay, "none", `${label} ambient hidden in lite`);
+  assert.equal(lite.loadingAnimation, "none", `${label} CSS animation off in lite`);
   await context.close();
 }
 
@@ -170,7 +188,17 @@ async function assertUprightHandCards(page, label) {
 }
 
 async function main() {
-  runningApp = createGameServer();
+  runningApp = createGameServer({
+    lookWindowMs: 1000,
+    dealTimings: {
+      stepMs: 15,
+      roundGapMs: 15,
+      openingPauseMs: 15,
+      discardMs: 15,
+      drawStepMs: 15,
+      drawFinishMs: 15
+    }
+  });
   const address = await runningApp.start(0, "127.0.0.1");
   BASE = `http://127.0.0.1:${address.port}`;
   runningBrowser = await chromium.launch({
@@ -308,6 +336,12 @@ async function main() {
     null,
     { timeout: 10000 }
   );
+  await page.locator("#lookPanel").waitFor({ state: "visible", timeout: 10000 });
+  assert.match(
+    await page.locator("#lookTitle").textContent(),
+    /要看底牌吗/
+  );
+  await page.locator("#lookSee").click();
   await assertUprightHandCards(page, "390x844 portrait");
 
   await page.locator("#onlineMotionToggle").click();
@@ -473,7 +507,7 @@ async function main() {
   room.game.tableOver = null;
   room.game.summary = {
     handNo: room.game.handNo,
-    reason: "回溯界面测试",
+    reason: "自动回溯界面测试",
     showdown: false,
     potTotal: 10,
     evaluations: [],
@@ -486,30 +520,31 @@ async function main() {
     startingStacks: []
   };
   handleCompletedHand(room);
+  assert.equal(host.rewindEligible, true);
+  const previousHandNo = room.game.handNo;
   await page.evaluate(() =>
     localStorage.setItem("sanpi-online-orientation", "auto")
   );
   await page.reload();
   await waitForRoom(page);
-  await page.locator("#hostStartNowButton").dispatchEvent("click");
-  await page.locator("#revivalPanel").waitFor({ state: "visible" });
-  assert.match(
-    await page.locator("#revivalTitle").textContent(),
-    /成为 1 转回溯者/
+  await page.waitForFunction(
+    () => document.querySelector("#lookPanel") && !document.querySelector("#lookPanel").hidden,
+    null,
+    { timeout: 10000 }
   );
-  assert.match(
-    await page.locator("#revivalDescription").textContent(),
-    /1,000/
-  );
-  await page.locator("#revivalAcceptButton").click();
   await waitUntil(
-    () => !host.eliminated && host.revivalsUsed === 1,
-    "browser revival acceptance"
+    () =>
+      room.game.handNo === previousHandNo + 1 &&
+      !host.eliminated &&
+      host.revivalsUsed === 1 &&
+      host.revivalHandNo === room.game.handNo,
+    "browser automatic revival"
   );
   assert.equal(host.revivalsUsed, 1);
-  assert.equal(host.stack, 1000);
+  assert.equal(host.stack, room.startingChips - room.ante);
   assert.equal(host.seat, hostSeat);
   assert.equal(host.eliminated, false);
+  assert.equal(host.rewindEligible, false);
 
   assert.deepEqual(errors, []);
   await browser.close();
@@ -522,7 +557,8 @@ async function main() {
       sessionRefresh: "reconnected without PIN",
       identityReset: "room sessions cleared, host token preserved",
       legacyProfileMigration: "name and avatar prefilled",
-      revivalUi: "prompt shown before deal and full stack restored",
+      lookChoice: "first blind/see prompt shown and selectable",
+      autoRevivalUi: "1-turn rewinder restored automatically at next hand",
       staticProfiles: ["iOS Safari", "HarmonyOS ArkWeb"],
       orientations: ["auto", "portrait", "landscape"],
       landscapeSeats: 9,

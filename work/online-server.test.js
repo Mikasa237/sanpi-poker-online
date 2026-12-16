@@ -14,12 +14,13 @@ const {
   handleCompletedHand,
   makePublicGame
 } = require("../outputs/server.js");
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function startServer(options = {}) {
   const app = createGameServer(
     Object.assign(
       {
-        revivalWindowMs: 250,
+        lookWindowMs: 5,
         dealTimings: {
           stepMs: 5,
           roundGapMs: 5,
@@ -144,6 +145,7 @@ async function createClient(baseUrl, roomCode, token) {
 
   return {
     socket,
+    lastState: authenticated.room,
     waitFor,
     send(message) {
       socket.send(JSON.stringify(message));
@@ -188,6 +190,15 @@ test("room codes, nickname uniqueness, capacity and spectators work", async (t) 
   assert.equal(health.status, 200);
   const privateFile = await fetch(`${server.baseUrl}/server.js`);
   assert.equal(privateFile.status, 404);
+  for (const route of ["/", "/index.html"]) {
+    const legacy = await fetch(`${server.baseUrl}${route}`, {
+      redirect: "manual"
+    });
+    assert.equal(legacy.status, 302);
+    assert.equal(legacy.headers.get("location"), "/online.html");
+  }
+  const removedApp = await fetch(`${server.baseUrl}/app.js`);
+  assert.equal(removedApp.status, 404);
 
   const host = await createRoom(server.baseUrl, "房主", 10);
   assert.match(host.roomCode, /^[A-Z0-9]{6}$/);
@@ -551,6 +562,8 @@ test("completed hands automatically start the next hand", async (t) => {
       (message) =>
         message.room?.game &&
         !message.room.game.presentation &&
+        !message.room.game.look &&
+        message.room.game.phase !== "choosing" &&
         (message.room.game.actorIndex !== previousActor ||
           message.room.game.phase !== previousPhase)
     );
@@ -749,30 +762,31 @@ test("quick phrase ids and local voice assets are served", async (t) => {
     room.roomCode,
     room.token
   );
+  const authenticated = client.lastState;
+  if (authenticated?.chat) {
+    assert.equal(authenticated.chat.quickPhrases.length, 72);
+    assert.equal(authenticated.chat.emoteItems.length, 16);
+  }
   client.send({
     type: "chat:send",
     kind: "quick",
-    phraseId: "hurry"
+    phraseId: "p00",
+    voice: "f"
   });
   const message = await client.waitFor(
     (entry) => entry.type === "room:chat" && entry.message?.kind === "quick"
   );
-  assert.equal(message.message.phraseId, "hurry");
-  assert.match(message.message.text, /花儿都谢了/);
+  assert.equal(message.message.phraseId, "p00");
+  assert.equal(message.message.voice, "f");
+  assert.match(message.message.text, /算命/);
 
-  for (const phraseId of [
-    "hurry",
-    "call",
-    "think",
-    "nice",
-    "close",
-    "friendly",
-    "again",
-    "wow"
-  ]) {
-    const response = await fetch(
-      `${server.baseUrl}/assets/voice/quick-${phraseId}.mp3`
-    );
+  const voiceFiles = fs.readdirSync(
+    path.join(__dirname, "..", "outputs", "assets", "voice")
+  ).filter((file) => /^[mf]-[a-z0-9]+\.mp3$/.test(file));
+  assert.equal(voiceFiles.length, 144);
+
+  for (const filename of ["m-hurry.mp3", "f-hurry.mp3", "m-p00.mp3", "f-p77.mp3"]) {
+    const response = await fetch(`${server.baseUrl}/assets/voice/${filename}`);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("content-type"), "audio/mpeg");
     assert.ok((await response.arrayBuffer()).byteLength > 1000);
@@ -861,6 +875,8 @@ test("dealing presentation masks cards and blocks betting until finished", async
     (message) =>
       message.room?.game &&
       !message.room.game.presentation &&
+      !message.room.game.look &&
+      ["bet1", "bet2"].includes(message.room.game.phase) &&
       message.room.game.actorIndex !== ready.room.game.actorIndex
   );
   const secondActorId = actorId(afterFirstAction.room.game);
@@ -1020,33 +1036,22 @@ test("a player can fold early before their turn", async (t) => {
   thirdClient.close();
 });
 
-test("revival decision happens before dealing and restores the full starting stack", async (t) => {
+test("automatic revival restores the full stack for the next hand", async (t) => {
   const server = await startServer();
   t.after(() => server.app.close());
 
   const hostRoom = await createRoom(server.baseUrl, "复活房主", 3);
   const guestJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "复活访客");
   const ghostJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "回溯玩家");
-  const hostClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    hostRoom.token
-  );
-  const guestClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    guestJoin.payload.token
-  );
-  const ghostClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    ghostJoin.payload.token
-  );
+  const hostClient = await createClient(server.baseUrl, hostRoom.roomCode, hostRoom.token);
+  const guestClient = await createClient(server.baseUrl, hostRoom.roomCode, guestJoin.payload.token);
+  const ghostClient = await createClient(server.baseUrl, hostRoom.roomCode, ghostJoin.payload.token);
   hostClient.send({ type: "host:start" });
   await hostClient.waitFor(
     (message) =>
       message.room?.game?.phase === "bet1" &&
-      !message.room.game.presentation
+      !message.room.game.presentation &&
+      !message.room.game.look
   );
 
   const room = server.app.rooms.get(hostRoom.roomCode);
@@ -1056,18 +1061,25 @@ test("revival decision happens before dealing and restores the full starting sta
   ghost.revivalsUsed = 3;
   room.game.players[ghost.seat].eliminated = true;
   room.game.players[ghost.seat].stack = 0;
+  room.game.phase = "complete";
   room.game.summary = {
     outrightWinner: 0,
     winners: [0],
     awards: [{ playerIndex: 0, amount: 10 }]
   };
-  room.game.tableOver = null;
-  room.game.phase = "complete";
+  room.game.tableOver = {
+    status: "won",
+    winnerId: room.hostId,
+    winnerName: hostRoom.name,
+    reason: "测试赢家"
+  };
   handleCompletedHand(room);
 
+  assert.equal(ghost.eliminated, true);
   assert.equal(ghost.rewindEligible, true);
   assert.equal(ghost.rewindStage, 4);
   assert.equal(ghost.seat, originalSeat);
+  assert.equal(room.game.tableOver, null);
   const hiddenView = makePublicGame(room, ghost.id);
   assert.equal(
     hiddenView.players.some(
@@ -1080,151 +1092,48 @@ test("revival decision happens before dealing and restores the full starting sta
   );
 
   hostClient.send({ type: "host:start" });
-  const prompt = await ghostClient.waitFor(
-    (message) =>
-      message.room?.revival?.active &&
-      message.room.revival.selfEligible &&
-      message.room.revival.stage === 4
-  );
-  assert.equal(prompt.room.game.handNo, originalHandNo);
-  assert.equal(prompt.room.revival.startingChips, 1000);
-  assert.equal(prompt.room.revival.decision, "pending");
-
-  ghostClient.send({ type: "revival:decide", accept: true });
-  await hostClient.waitFor(
+  const nextState = await hostClient.waitFor(
     (message) =>
       message.room?.game?.handNo === originalHandNo + 1 &&
       message.room.game.presentation?.kind === "initial"
   );
+  assert.equal(nextState.room.waitingReturn, false);
   assert.equal(ghost.revivalsUsed, 4);
   assert.equal(ghost.rewindStage, 4);
-  assert.equal(ghost.stack, 1000);
+  assert.equal(ghost.revivalHandNo, originalHandNo + 1);
+  assert.equal(ghost.stack, room.startingChips - room.ante);
   assert.equal(ghost.eliminated, false);
   assert.equal(ghost.rewindEligible, false);
   assert.equal(ghost.seat, originalSeat);
-  assert.ok(
-    room.chatMessages.some((message) => /4 转回溯者身份复活/.test(message.text))
-  );
+  assert.ok(room.chatMessages.some((message) => /4 转回溯者身份自动复活/.test(message.text)));
 
   hostClient.close();
   guestClient.close();
   ghostClient.close();
 });
 
-test("a rewinder can defer, keep the seat, and be prompted again next hand", async (t) => {
+test("a disconnected rewinder pauses the next hand until reconnecting", async (t) => {
   const server = await startServer();
   t.after(() => server.app.close());
 
-  const hostRoom = await createRoom(server.baseUrl, "旁观房主", 3);
-  const guestJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "旁观访客");
-  const ghostJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "暂缓回溯者");
-  const hostClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    hostRoom.token
-  );
-  const guestClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    guestJoin.payload.token
-  );
-  const ghostClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    ghostJoin.payload.token
-  );
-  hostClient.send({ type: "host:start" });
-  await hostClient.waitFor(
-    (message) =>
-      message.room?.game?.phase === "bet1" &&
-      !message.room.game.presentation
-  );
-
-  const room = server.app.rooms.get(hostRoom.roomCode);
-  const ghost = room.users.get(ghostJoin.payload.userId);
-  const seat = ghost.seat;
-  room.game.players[seat].eliminated = true;
-  room.game.players[seat].stack = 0;
-  room.game.tableOver = null;
-  room.game.phase = "complete";
-  handleCompletedHand(room);
-
-  hostClient.send({ type: "host:start" });
-  await ghostClient.waitFor(
-    (message) => message.room?.revival?.active && message.room.revival.selfEligible
-  );
-  ghostClient.send({ type: "revival:decide", accept: false });
-  const nextHand = await hostClient.waitFor(
-    (message) =>
-      message.room?.game?.presentation?.kind === "initial" &&
-      message.room.revival.active === false
-  );
-  assert.equal(ghost.eliminated, true);
-  assert.equal(ghost.rewindEligible, true);
-  assert.equal(ghost.rewindStage, 1);
-  assert.equal(ghost.seat, seat);
-  assert.equal(ghost.stack, 0);
-
-  await hostClient.waitFor(
-    (message) =>
-      message.room?.game?.phase === "bet1" &&
-      !message.room.game.presentation
-  );
-  room.game.phase = "complete";
-  room.game.tableOver = null;
-  room.game.summary = {
-    outrightWinner: 0,
-    winners: [0],
-    awards: [{ playerIndex: 0, amount: 10 }]
-  };
-  handleCompletedHand(room);
-  hostClient.send({ type: "host:start" });
-  const promptedAgain = await ghostClient.waitFor(
-    (message) =>
-      message.room?.revival?.active &&
-      message.room.revival.selfEligible &&
-      message.room.revival.stage === 1
-  );
-  assert.equal(promptedAgain.room.revival.decision, "pending");
-  assert.equal(nextHand.room.game.handNo, promptedAgain.room.game.handNo);
-
-  hostClient.close();
-  guestClient.close();
-  ghostClient.close();
-});
-
-test("reconnecting restores the revival prompt and timeout defaults to spectator", async (t) => {
-  const server = await startServer({ revivalWindowMs: 450 });
-  t.after(() => server.app.close());
-
-  const hostRoom = await createRoom(server.baseUrl, "超时房主", 3);
-  const guestJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "超时访客");
+  const hostRoom = await createRoom(server.baseUrl, "断线房主", 3);
+  const guestJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "断线访客");
   const ghostJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "断线回溯者");
-  const hostClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    hostRoom.token
-  );
-  const guestClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    guestJoin.payload.token
-  );
-  const ghostClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    ghostJoin.payload.token
-  );
+  const hostClient = await createClient(server.baseUrl, hostRoom.roomCode, hostRoom.token);
+  const guestClient = await createClient(server.baseUrl, hostRoom.roomCode, guestJoin.payload.token);
+  const ghostClient = await createClient(server.baseUrl, hostRoom.roomCode, ghostJoin.payload.token);
   hostClient.send({ type: "host:start" });
   await hostClient.waitFor(
     (message) =>
       message.room?.game?.phase === "bet1" &&
-      !message.room.game.presentation
+      !message.room.game.presentation &&
+      !message.room.game.look
   );
 
   const room = server.app.rooms.get(hostRoom.roomCode);
   const ghost = room.users.get(ghostJoin.payload.userId);
-  const ghostSeat = ghost.seat;
+  const originalHandNo = room.game.handNo;
+  const originalSeat = ghost.seat;
   room.game.players[ghost.seat].eliminated = true;
   room.game.players[ghost.seat].stack = 0;
   room.game.phase = "complete";
@@ -1235,62 +1144,57 @@ test("reconnecting restores the revival prompt and timeout defaults to spectator
   };
   room.game.tableOver = null;
   handleCompletedHand(room);
-  hostClient.send({ type: "host:start" });
-  await ghostClient.waitFor((message) => message.room?.revival?.active);
   ghostClient.close();
+  await sleep(20);
+  assert.equal(room.waitingReturn, true);
+
+  hostClient.send({ type: "host:start" });
+  await sleep(30);
+  assert.equal(room.game.handNo, originalHandNo);
+  assert.equal(room.waitingReturn, true);
+  assert.equal(ghost.eliminated, true);
+  assert.equal(ghost.rewindEligible, true);
 
   const reconnected = await createClient(
     server.baseUrl,
     hostRoom.roomCode,
     ghostJoin.payload.token
   );
-  const restored = await reconnected.waitFor(
+  const nextState = await hostClient.waitFor(
     (message) =>
-      message.room?.revival?.active &&
-      message.room.revival.selfEligible &&
-      message.room.revival.decision === "pending"
+      message.room?.game?.handNo === originalHandNo + 1 &&
+      message.room.game.presentation?.kind === "initial"
   );
-  assert.equal(restored.room.revival.stage, 1);
-
-  await hostClient.waitFor(
-    (message) => message.room?.game?.presentation?.kind === "initial",
-    { timeout: 2000 }
-  );
-  assert.equal(ghost.eliminated, true);
-  assert.equal(ghost.rewindEligible, true);
-  assert.equal(ghost.stack, 0);
-  assert.equal(ghost.seat, ghostSeat);
+  assert.equal(nextState.room.waitingReturn, false);
+  assert.equal(ghost.eliminated, false);
+  assert.equal(ghost.rewindEligible, false);
+  assert.equal(ghost.revivalHandNo, originalHandNo + 1);
+  assert.equal(ghost.seat, originalSeat);
+  assert.equal(ghost.revivalsUsed, 1);
+  assert.equal(reconnected.lastState.code, hostRoom.roomCode);
 
   hostClient.close();
   guestClient.close();
   reconnected.close();
 });
 
-test("the final revival choice ends the table when nobody accepts", async (t) => {
+test("host ending the table stops automatic revival", async (t) => {
   const server = await startServer();
   t.after(() => server.app.close());
 
   const hostRoom = await createRoom(server.baseUrl, "终局房主", 2);
   const guestJoin = await joinRoom(server.baseUrl, hostRoom.roomCode, "终局访客");
-  const hostClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    hostRoom.token
-  );
-  const guestClient = await createClient(
-    server.baseUrl,
-    hostRoom.roomCode,
-    guestJoin.payload.token
-  );
+  const hostClient = await createClient(server.baseUrl, hostRoom.roomCode, hostRoom.token);
+  const guestClient = await createClient(server.baseUrl, hostRoom.roomCode, guestJoin.payload.token);
   hostClient.send({ type: "host:start" });
   await hostClient.waitFor(
     (message) =>
       message.room?.game?.phase === "bet1" &&
-      !message.room.game.presentation
+      !message.room.game.presentation &&
+      !message.room.game.look
   );
   const room = server.app.rooms.get(hostRoom.roomCode);
   const guest = room.users.get(guestJoin.payload.userId);
-  const guestSeat = guest.seat;
   room.game.players[guest.seat].eliminated = true;
   room.game.players[guest.seat].stack = 0;
   room.game.phase = "complete";
@@ -1299,25 +1203,18 @@ test("the final revival choice ends the table when nobody accepts", async (t) =>
     winners: [0],
     awards: [{ playerIndex: 0, amount: 10 }]
   };
-  room.game.tableOver = {
-    status: "won",
-    winnerId: hostRoom.userId,
-    winnerName: "终局房主",
-    reason: "终局房主成为最后的赢家"
-  };
+  room.game.tableOver = null;
   handleCompletedHand(room);
+  assert.equal(guest.rewindEligible, true);
   assert.equal(room.game.tableOver, null);
 
-  hostClient.send({ type: "host:start" });
-  await new Promise((resolve) => setTimeout(resolve, 40));
-  assert.equal(room.revivalWindow.final, true);
-  guestClient.send({ type: "revival:decide", accept: false });
+  hostClient.send({ type: "host:end" });
   const ended = await hostClient.waitFor(
     (message) => message.room?.status === "matchOver"
   );
-  assert.equal(ended.room.game.tableOver.winnerId, hostRoom.userId);
-  assert.equal(guest.rewindEligible, true);
-  assert.equal(guest.seat, guestSeat);
+  assert.match(ended.room.game.tableOver.reason, /房主/);
+  assert.equal(ended.room.waitingReturn, false);
+  assert.equal(guest.rewindEligible, false);
 
   hostClient.close();
   guestClient.close();

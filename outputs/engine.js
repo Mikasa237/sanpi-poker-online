@@ -12,7 +12,7 @@
     { code: "S", symbol: "♠", name: "黑桃", color: "black", value: 4 },
     { code: "H", symbol: "♥", name: "红桃", color: "red", value: 3 },
     { code: "C", symbol: "♣", name: "梅花", color: "black", value: 2 },
-    { code: "D", symbol: "♦", name: "方块", color: "red", value: 1 }
+    { code: "D", symbol: "♦", name: "方块", color: "red", value: 1 },
   ];
   const REGULAR_RANKS = [
     { rank: "5", label: "5", value: 5, short: "5" },
@@ -25,12 +25,12 @@
     { rank: "Q", label: "Q", value: 12, short: "Q" },
     { rank: "K", label: "K", value: 13, short: "K" },
     { rank: "A", label: "A", value: 14, short: "A" },
-    { rank: "2", label: "2", value: 15, short: "2" }
+    { rank: "2", label: "2", value: 15, short: "2" },
   ];
   const SPECIAL_RANKS = {
     SJ: { rank: "SJ", label: "小王", value: 16, short: "小", kind: "joker", order: 1 },
     BJ: { rank: "BJ", label: "大王", value: 17, short: "大", kind: "joker", order: 2 },
-    L: { rank: "L", label: "赖子", value: 18, short: "赖", kind: "wild", order: 3 }
+    L: { rank: "L", label: "赖子", value: 18, short: "赖", kind: "wild", order: 3 },
   };
   const AI_NAMES = ["阿青", "老K", "梅姐", "阿虎", "小七", "琪琪"];
   const PLAYER_STYLES = [
@@ -39,7 +39,7 @@
     { label: "平衡", aggression: 1.02, caution: 1.0 },
     { label: "压迫", aggression: 1.24, caution: 0.84 },
     { label: "细腻", aggression: 0.94, caution: 1.08 },
-    { label: "灵动", aggression: 1.08, caution: 0.94 }
+    { label: "灵动", aggression: 1.08, caution: 0.94 },
   ];
 
   const DEFAULTS = Object.freeze({
@@ -48,7 +48,7 @@
     startingChips: 1000,
     ante: 10,
     minBet: 10,
-    betCap: 0
+    betCap: 0,
   });
 
   function clone(value) {
@@ -99,7 +99,7 @@
             suitName: suit.name,
             suitSymbol: suit.symbol,
             suitValue: suit.value,
-            color: suit.color
+            color: suit.color,
           });
         });
       });
@@ -116,7 +116,7 @@
           suitName: "",
           suitSymbol: "",
           suitValue: 0,
-          color: rank.kind === "wild" ? "wild" : "joker"
+          color: rank.kind === "wild" ? "wild" : "joker",
         });
       });
     });
@@ -175,7 +175,7 @@
       roundContribution: 0,
       lastAction: "",
       revealed: false,
-      eliminated: true
+      eliminated: true,
     };
   }
 
@@ -190,9 +190,7 @@
       styleKey: `online-style-${index % 6}`,
       aggression: 1,
       caution: 1,
-      stack: Number.isFinite(participant.stack)
-        ? participant.stack
-        : startingChips,
+      stack: Number.isFinite(participant.stack) ? participant.stack : startingChips,
       rebuys: 0,
       holeCard: null,
       upCard: null,
@@ -203,7 +201,7 @@
       roundContribution: 0,
       lastAction: "",
       revealed: false,
-      eliminated: false
+      eliminated: false,
     };
   }
 
@@ -237,7 +235,7 @@
           roundContribution: 0,
           lastAction: "",
           revealed: false,
-          eliminated: false
+          eliminated: false,
         };
       }
       const styleIndex = index - 1;
@@ -262,7 +260,7 @@
         roundContribution: 0,
         lastAction: "",
         revealed: false,
-        eliminated: false
+        eliminated: false,
       };
     });
   }
@@ -274,10 +272,7 @@
     const maximumPlayers = mode === "online" ? 10 : 7;
     const playerCount = Math.max(
       minimumPlayers,
-      Math.min(
-        maximumPlayers,
-        Number(opts.playerCount) || DEFAULTS.playerCount
-      )
+      Math.min(maximumPlayers, Number(opts.playerCount) || DEFAULTS.playerCount)
     );
     if (!["casual", "standard", "expert"].includes(opts.difficulty)) {
       opts.difficulty = DEFAULTS.difficulty;
@@ -287,9 +282,9 @@
     const dealerRng = { value: seed };
     let dealerIndex = Math.floor(randomAt(dealerRng) * playerCount);
     if (mode === "online" && Array.isArray(opts.onlinePlayers)) {
-      dealerIndex = seatOrder(playerCount, dealerIndex).find(
-        (index) => Boolean(opts.onlinePlayers[index])
-      ) ?? 0;
+      dealerIndex =
+        seatOrder(playerCount, dealerIndex).find((index) => Boolean(opts.onlinePlayers[index])) ??
+        0;
     }
     const state = {
       version: VERSION,
@@ -304,7 +299,7 @@
         startingChips,
         ante: Math.max(1, Number(opts.ante) || DEFAULTS.ante),
         minBet: Math.max(1, Number(opts.minBet) || DEFAULTS.minBet),
-        betCap: Math.max(0, Number(opts.betCap) || 0)
+        betCap: Math.max(0, Number(opts.betCap) || 0),
       },
       phase: "ready",
       handNo: 0,
@@ -335,12 +330,12 @@
       summary: null,
       tableOver: null,
       startingStacks: [],
-      totalBetsThisHand: 0
+      totalBetsThisHand: 0,
     };
     state.logs.push({
       hand: 0,
       type: "system",
-      text: "牌桌已准备，等待开局。"
+      text: "牌桌已准备，等待开局。",
     });
     return state;
   }
@@ -350,7 +345,7 @@
       hand: state.handNo,
       type,
       playerIndex: Number.isInteger(playerIndex) ? playerIndex : null,
-      text
+      text,
     });
     if (state.logs.length > 240) {
       state.logs.splice(0, state.logs.length - 240);
@@ -369,6 +364,7 @@
   }
 
   function resetPlayerForHand(player) {
+    player.blind = false;
     player.holeCard = null;
     player.upCard = null;
     player.drawCard = null;
@@ -376,6 +372,7 @@
     player.allIn = false;
     player.handContribution = 0;
     player.roundContribution = 0;
+    player.blindCredit = 0;
     player.lastAction = "";
     player.revealed = false;
   }
@@ -395,9 +392,7 @@
 
   function findOpeningPlayer(state, order) {
     const eligible = order.filter(
-      (index) =>
-        state.players[index].upCard &&
-        state.players[index].upCard.kind !== "wild"
+      (index) => state.players[index].upCard && state.players[index].upCard.kind !== "wild"
     );
     if (eligible.length === 0) {
       const fallback = seatOrder(
@@ -411,12 +406,7 @@
     let best = eligible[0];
     for (let i = 1; i < eligible.length; i += 1) {
       const candidate = eligible[i];
-      if (
-        compareOpeningCards(
-          state.players[candidate].upCard,
-          state.players[best].upCard
-        ) > 0
-      ) {
+      if (compareOpeningCards(state.players[candidate].upCard, state.players[best].upCard) > 0) {
         best = candidate;
       }
     }
@@ -433,12 +423,8 @@
     if (eligible.length === 0) {
       state.secondOpeningFallback = true;
       return (
-        seatOrder(
-          state.players.length,
-          (state.dealerIndex + 1) % state.players.length
-        ).find(
-          (index) =>
-            !state.players[index].eliminated && !state.players[index].folded
+        seatOrder(state.players.length, (state.dealerIndex + 1) % state.players.length).find(
+          (index) => !state.players[index].eliminated && !state.players[index].folded
         ) ?? null
       );
     }
@@ -447,10 +433,7 @@
     for (let index = 1; index < eligible.length; index += 1) {
       const candidate = eligible[index];
       if (
-        compareOpeningCards(
-          state.players[candidate].drawCard,
-          state.players[best].drawCard
-        ) > 0
+        compareOpeningCards(state.players[candidate].drawCard, state.players[best].drawCard) > 0
       ) {
         best = candidate;
       }
@@ -466,13 +449,7 @@
 
   function actionableIndices(players) {
     return players
-      .filter(
-        (player) =>
-          !player.eliminated &&
-          !player.folded &&
-          !player.allIn &&
-          player.stack > 0
-      )
+      .filter((player) => !player.eliminated && !player.folded && !player.allIn && player.stack > 0)
       .map((player) => player.seat);
   }
 
@@ -495,23 +472,16 @@
         player.eliminated = true;
       }
     });
-    const remainingBeforeDeal = state.players.filter(
-      (player) => !player.eliminated
-    );
-    const localHumanLost =
-      state.mode !== "online" && state.players[0].eliminated;
+    const remainingBeforeDeal = state.players.filter((player) => !player.eliminated);
+    const localHumanLost = state.mode !== "online" && state.players[0].eliminated;
     if (remainingBeforeDeal.length < 2 || localHumanLost) {
       state.tableOver = {
-        status: localHumanLost
-          ? "lost"
-          : remainingBeforeDeal.length === 1
-            ? "won"
-            : "ended",
+        status: localHumanLost ? "lost" : remainingBeforeDeal.length === 1 ? "won" : "ended",
         reason: localHumanLost
           ? "筹码耗尽，本局结束"
           : remainingBeforeDeal.length === 1
             ? "其他玩家已全部淘汰"
-            : "当前没有足够的在座玩家"
+            : "当前没有足够的在座玩家",
       };
       return state;
     }
@@ -552,33 +522,20 @@
         player.allIn = true;
       }
     });
-    state.startingStacks = state.players.map(
-      (player) => player.stack + state.config.ante
-    );
+    state.startingStacks = state.players.map((player) => player.stack + state.config.ante);
     state.totalBetsThisHand = state.players.reduce(
       (sum, player) => sum + player.handContribution,
       0
     );
-    addLog(
-      state,
-      "phase",
-      null,
-      `第 ${state.handNo} 手开始，每人投入底注 ${state.config.ante}。`
-    );
+    addLog(state, "phase", null, `第 ${state.handNo} 手开始，每人投入底注 ${state.config.ante}。`);
 
     const requiredCards = remainingBeforeDeal.length * 3 + 1;
-    state.reshuffledThisHand =
-      !Array.isArray(state.deck) || state.deck.length < requiredCards;
+    state.reshuffledThisHand = !Array.isArray(state.deck) || state.deck.length < requiredCards;
     if (state.reshuffledThisHand) {
       state.deck = shuffleInPlace(buildDeck(), state);
       state.deckCycle = (state.deckCycle || 0) + 1;
       state.lastReshuffleHand = state.handNo;
-      addLog(
-        state,
-        "phase",
-        null,
-        `剩余牌堆不足 ${requiredCards} 张，统一收回两副牌并重新洗牌。`
-      );
+      addLog(state, "phase", null, `剩余牌堆不足 ${requiredCards} 张，统一收回两副牌并重新洗牌。`);
     }
     const dealOrder = seatOrder(
       state.players.length,
@@ -594,10 +551,9 @@
 
     state.openerIndex = findOpeningPlayer(state, dealOrder);
     state.phase = "bet1";
-    const firstOrder = seatOrder(
-      state.players.length,
-      state.openerIndex
-    ).filter((index) => !state.players[index].eliminated);
+    const firstOrder = seatOrder(state.players.length, state.openerIndex).filter(
+      (index) => !state.players[index].eliminated
+    );
     state.actorIndex =
       firstOrder.find((index) => {
         const player = state.players[index];
@@ -612,10 +568,7 @@
         ? `明牌均为赖子，按庄家顺序由 ${opener.name} 先下注。`
         : `${opener.name} 以明牌 ${cardText(opener.upCard)} 取得先手。`
     );
-    if (
-      actionableIndices(state.players).length <= 1 ||
-      state.actorIndex === null
-    ) {
+    if (actionableIndices(state.players).length <= 1 || state.actorIndex === null) {
       finishBettingRound(state);
     }
     return state;
@@ -625,9 +578,7 @@
     if (!card) {
       return "无牌";
     }
-    return card.kind === "normal"
-      ? `${card.suitSymbol}${card.label}`
-      : card.label;
+    return card.kind === "normal" ? `${card.suitSymbol}${card.label}` : card.label;
   }
 
   function roundPot(players) {
@@ -638,6 +589,26 @@
     return roundPot(state.players) + (state.carryPot || 0);
   }
 
+  function effectiveContribution(player, cash = player.roundContribution) {
+    return player.blind ? cash * 2 : cash + (player.blindCredit || 0);
+  }
+
+  function cashTargetFor(player, effectiveTarget) {
+    return player.blind ? Math.ceil(effectiveTarget / 2)
+      : Math.max(0, effectiveTarget - (player.blindCredit || 0));
+  }
+
+  function revealBlindCard(state, index) {
+    const player = state.players[index];
+    if (!player?.blind || player.folded || player.allIn || player.eliminated ||
+        state.actorIndex !== index || state.currentBet <= 0 ||
+        !["bet1", "bet2"].includes(state.phase)) {
+      throw new Error("只有已有人下注且轮到你的时候才能看牌。");
+    }
+    player.blindCredit = player.roundContribution;
+    player.blind = false;
+  }
+
   function getLegalActions(state, playerIndex) {
     const player = state.players[playerIndex];
     if (!player || player.eliminated || state.actorIndex !== playerIndex) {
@@ -646,17 +617,17 @@
     if (!["bet1", "bet2"].includes(state.phase) || player.folded || player.allIn) {
       return { fold: null, call: null, raise: null, allIn: null };
     }
-    const need = Math.max(0, state.currentBet - player.roundContribution);
+    const need = Math.max(0, cashTargetFor(player, state.currentBet) - player.roundContribution);
     const tableMax = player.roundContribution + player.stack;
     const maxTo =
       state.config.betCap > 0
-        ? Math.min(tableMax, state.config.betCap)
+        ? Math.min(tableMax, player.blind ? Math.floor(state.config.betCap / 2) : cashTargetFor(player, state.config.betCap))
         : tableMax;
     const actions = {
       fold: { type: "fold", label: "弃牌" },
       call: null,
       raise: null,
-      allIn: null
+      allIn: null,
     };
 
     if (need > 0) {
@@ -664,14 +635,14 @@
         actions.call = {
           type: "call",
           amount: need,
-          label: "跟注"
+          label: "跟注",
         };
       } else {
         actions.allIn = {
           type: "all_in",
           amount: player.stack,
           label: player.stack === need ? "跟注全下" : "全下跟注",
-          shortCall: player.stack < need
+          shortCall: player.stack < need,
         };
       }
     }
@@ -679,27 +650,23 @@
     const minTarget =
       state.currentBet === 0
         ? state.config.minBet
-        : state.currentBet + state.minRaise;
+        : cashTargetFor(player, state.currentBet + state.minRaise);
     if (maxTo >= minTarget) {
       actions.raise = {
         type: "raise",
         min: minTarget,
         max: maxTo,
-        step: Math.max(1, state.config.minBet),
-        label: state.currentBet === 0 ? "下注" : "加注"
+        step: player.blind ? 1 : Math.max(1, state.config.minBet),
+        label: state.currentBet === 0 ? "下注" : "加注",
       };
     }
 
-    if (
-      player.stack > 0 &&
-      maxTo > state.currentBet &&
-      maxTo === tableMax
-    ) {
+    if (player.stack > 0 && effectiveContribution(player, maxTo) > state.currentBet && maxTo === tableMax) {
       actions.allIn = {
         type: "all_in",
         amount: player.stack,
         label: "全下",
-        shortCall: false
+        shortCall: false,
       };
     }
 
@@ -745,23 +712,18 @@
         throw new Error("当前不能加注。");
       }
       const target = Math.round(Number(action.amount));
-      if (
-        !Number.isFinite(target) ||
-        target < legal.raise.min ||
-        target > legal.raise.max
-      ) {
+      if (!Number.isFinite(target) || target < legal.raise.min || target > legal.raise.max) {
         throw new Error("加注金额不合法。");
       }
       const previousBet = state.currentBet;
       const added = target - player.roundContribution;
       payChips(player, added);
-      state.currentBet = target;
+      state.currentBet = effectiveContribution(player, target);
       state.minRaise = state.config.minBet;
       if (state.phase === "bet1" && previousBet > 0) {
         state.firstRoundRaised = true;
       }
-      player.lastAction =
-        previousBet === 0 ? `下注 ${target}` : `加注到 ${target}`;
+      player.lastAction = previousBet === 0 ? `下注 ${target}` : `加注到 ${target}`;
       addLog(state, "action", playerIndex, `${player.name} ${player.lastAction}。`);
     } else if (action.type === "all_in") {
       if (!legal.allIn) {
@@ -771,8 +733,12 @@
       const previousBet = state.currentBet;
       const paid = payChips(player, player.stack);
       player.allIn = true;
-      if (player.roundContribution > state.currentBet) {
-        state.currentBet = player.roundContribution;
+      const effective = effectiveContribution(player);
+      if (
+        effective > state.currentBet &&
+        !legal.allIn.shortCall && before + paid > cashTargetFor(player, previousBet)
+      ) {
+        state.currentBet = effective;
         state.minRaise = state.config.minBet;
         if (state.phase === "bet1" && previousBet > 0) {
           state.firstRoundRaised = true;
@@ -843,15 +809,14 @@
       !player.allIn &&
       player.stack > 0 &&
       (!state.actedThisRound.includes(index) ||
-        player.roundContribution < state.currentBet)
+        effectiveContribution(player) < state.currentBet)
     );
   }
 
   function nextNeedingAction(state, afterIndex) {
-    const order = seatOrder(
-      state.players.length,
-      (afterIndex + 1) % state.players.length
-    ).filter((index) => !state.players[index].eliminated);
+    const order = seatOrder(state.players.length, (afterIndex + 1) % state.players.length).filter(
+      (index) => !state.players[index].eliminated
+    );
     return order.find((index) => needsAction(state, index)) ?? null;
   }
 
@@ -875,6 +840,7 @@
   function resetRoundContributions(state) {
     state.players.forEach((player) => {
       player.roundContribution = 0;
+      player.blindCredit = 0;
     });
     state.currentBet = 0;
     state.minRaise = state.config.minBet;
@@ -887,12 +853,7 @@
       if (state.firstRoundRaised && alive.length > 1) {
         state.deck = shuffleInPlace(state.deck, state);
         state.midHandReshuffle = true;
-        addLog(
-          state,
-          "phase",
-          null,
-          "第一轮出现加注，剩余牌堆重新洗牌后继续发出第三张牌。"
-        );
+        addLog(state, "phase", null, "第一轮出现加注，剩余牌堆重新洗牌后继续发出第三张牌。");
       }
       state.discardCard = state.deck.shift();
       const start = alive.includes(state.openerIndex)
@@ -906,9 +867,7 @@
       state.phase = "bet2";
       state.secondOpenerIndex = findSecondOpeningPlayer(state, drawOrder);
       const secondOpener =
-        state.secondOpenerIndex === null
-          ? null
-          : state.players[state.secondOpenerIndex];
+        state.secondOpenerIndex === null ? null : state.players[state.secondOpenerIndex];
       addLog(
         state,
         "phase",
@@ -924,9 +883,7 @@
           state.secondOpenerIndex,
           state.secondOpeningFallback
             ? `第三张牌均为赖子，按庄家顺序由 ${secondOpener.name} 先下注。`
-            : `${secondOpener.name} 以第三张牌 ${cardText(
-                secondOpener.drawCard
-              )} 取得第二轮先手。`
+            : `${secondOpener.name} 以第三张牌 ${cardText(secondOpener.drawCard)} 取得第二轮先手。`
         );
       }
       const actionable = actionableIndices(state.players);
@@ -974,7 +931,7 @@
     const tierLabels = {
       3: "三张相同",
       2: "对子 + 赖子",
-      1: "单牌 + 双赖子"
+      1: "单牌 + 双赖子",
     };
     return {
       kind: "triple",
@@ -983,13 +940,13 @@
       target: {
         rank: targetRank.rank,
         label: targetRank.label,
-        value: targetRank.value
+        value: targetRank.value,
       },
       description: `三皮·${targetRank.label}（${tierLabels[tier]}）`,
       cards: cards.slice(),
       naturalCards: naturalCards.slice(),
       score: null,
-      key: [2, tier, -targetRank.value]
+      key: [2, tier, -targetRank.value],
     };
   }
 
@@ -1006,7 +963,7 @@
         const target = {
           rank: naturalCards[0].rank,
           label: naturalCards[0].label,
-          value: naturalCards[0].value
+          value: naturalCards[0].value,
         };
         triple = makeTriple(cards, 3, naturalCards, target);
       }
@@ -1015,7 +972,7 @@
         const target = {
           rank: naturalCards[0].rank,
           label: naturalCards[0].label,
-          value: naturalCards[0].value
+          value: naturalCards[0].value,
         };
         triple = makeTriple(cards, 2, naturalCards, target);
       }
@@ -1023,7 +980,7 @@
       const target = {
         rank: naturalCards[0].rank,
         label: naturalCards[0].label,
-        value: naturalCards[0].value
+        value: naturalCards[0].value,
       };
       triple = makeTriple(cards, 1, naturalCards, target);
     }
@@ -1044,7 +1001,7 @@
       naturalCards: naturalCards.slice(),
       score: sum,
       tiebreak,
-      key: [1, sum]
+      key: [1, sum],
     };
   }
 
@@ -1057,127 +1014,49 @@
       state.players.length,
       (state.dealerIndex + 1) % state.players.length
     );
-    return indices.slice().sort(
-      (left, right) => distance.indexOf(left) - distance.indexOf(right)
-    );
-  }
-
-  function createPotLayers(state) {
-    const contributions = state.players.map(
-      (player) => player.handContribution
-    );
-    const levels = Array.from(new Set(contributions.filter((amount) => amount > 0)))
-      .sort((a, b) => a - b);
-    let previous = 0;
-    return levels.map((level) => {
-      const contributors = state.players
-        .map((player, index) => ({ player, index }))
-        .filter((entry) => entry.player.handContribution >= level);
-      const amount = contributors.length * (level - previous);
-      previous = level;
-      return {
-        level,
-        amount,
-        contributors: contributors.map((entry) => entry.index),
-        eligible: contributors
-          .filter((entry) => !entry.player.folded)
-          .map((entry) => entry.index)
-      };
-    });
+    return indices.slice().sort((left, right) => distance.indexOf(left) - distance.indexOf(right));
   }
 
   function settlePots(state, evaluationsByPlayer, forcedWinners) {
-    const layers = createPotLayers(state);
-    const awards = new Map();
-    const settlements = [];
-
-    layers.forEach((layer, layerIndex) => {
-      let winners = [];
-      if (layer.eligible.length === 1) {
-        winners = layer.eligible.slice();
-      } else if (layer.eligible.length > 1) {
-        let bestKey = null;
-        layer.eligible.forEach((index) => {
-          const evaluation =
-            evaluationsByPlayer[index] ||
-            evaluateHand([
-              state.players[index].holeCard,
-              state.players[index].upCard,
-              state.players[index].drawCard
-            ]);
-          if (!bestKey || compareNumberArrays(evaluation.key, bestKey) > 0) {
-            bestKey = evaluation.key;
-            winners = [index];
-          } else if (compareNumberArrays(evaluation.key, bestKey) === 0) {
-            winners.push(index);
-          }
-        });
+    const eligible = aliveIndices(state.players).filter(
+      (i) => state.players[i].handContribution > 0
+    );
+    let winners = forcedWinners?.filter((i) => eligible.includes(i)) || [];
+    if (!winners.length) {
+      let best;
+      for (const i of eligible) {
+        const p = state.players[i];
+        const key = (evaluationsByPlayer[i] || evaluateHand([p.holeCard, p.upCard, p.drawCard]))
+          .key;
+        const cmp = best ? compareNumberArrays(key, best) : 1;
+        if (cmp > 0) {
+          best = key;
+          winners = [i];
+        } else if (cmp === 0) winners.push(i);
       }
-      if (forcedWinners && forcedWinners.length) {
-        winners = layer.eligible.filter((index) => forcedWinners.includes(index));
-      }
-      if (!winners.length) {
-        const fallback = winnerClubhouseOrder(
-          state,
-          layer.contributors.length
-            ? layer.contributors
-            : layer.eligible
-        );
-        if (fallback.length && layer.amount > 0) {
-          const share = Math.floor(layer.amount / fallback.length);
-          const remainder = layer.amount - share * fallback.length;
-          fallback.forEach((index, offset) => {
-            const amount = share + (offset < remainder ? 1 : 0);
-            state.players[index].stack += amount;
-            awards.set(index, (awards.get(index) || 0) + amount);
-          });
-        }
-        settlements.push({
-          index: layerIndex,
-          level: layer.level,
-          amount: layer.amount,
-          eligible: layer.eligible.slice(),
-          winners: fallback.slice(),
-          refunded: true,
-          carried: false
-        });
-        return;
-      }
-      winners = winnerClubhouseOrder(state, winners);
-      if (winners.length > 1) {
-        const share = Math.floor(layer.amount / winners.length);
-        const remainder = layer.amount - share * winners.length;
-        winners.forEach((index, offset) => {
-          const amount = share + (offset < remainder ? 1 : 0);
-          state.players[index].stack += amount;
-          awards.set(index, (awards.get(index) || 0) + amount);
-        });
-      } else {
-        const index = winners[0];
-        const amount = layer.amount;
-        if (amount > 0) {
-          state.players[index].stack += amount;
-          awards.set(index, (awards.get(index) || 0) + amount);
-        }
-      }
-      settlements.push({
-        index: layerIndex,
-        level: layer.level,
-        amount: layer.amount,
-        eligible: layer.eligible.slice(),
-        winners: winners.slice(),
-        carried: false
-      });
+    }
+    if (!winners.length) throw Error("结算时没有有效玩家");
+    winners = winnerClubhouseOrder(state, winners);
+    const amount = roundPot(state.players);
+    const awards = winners.map((i, n) => {
+      const p = state.players[i];
+      const share = Math.floor(amount / winners.length) + (n < amount % winners.length ? 1 : 0);
+      p.stack += share;
+      return { playerIndex: i, playerId: p.id, name: p.name, amount: share };
     });
-
     return {
-      settlements,
-      awards: Array.from(awards.entries()).map(([index, amount]) => ({
-        playerIndex: index,
-        playerId: state.players[index].id,
-        name: state.players[index].name,
-        amount
-      }))
+      awards,
+      settlements: [
+        {
+          index: 0,
+          level: null,
+          amount,
+          eligible,
+          winners,
+          tiedShowdown: winners.length > 1,
+          carried: false,
+        },
+      ],
     };
   }
 
@@ -1186,12 +1065,7 @@
       if (player.stack <= 0 && !player.eliminated) {
         player.eliminated = true;
         player.lastAction = "筹码耗尽";
-        addLog(
-          state,
-          "eliminated",
-          player.seat,
-          `${player.name} 筹码耗尽，退出牌桌。`
-        );
+        addLog(state, "eliminated", player.seat, `${player.name} 筹码耗尽，退出牌桌。`);
       }
     });
     const remaining = state.players.filter((player) => !player.eliminated);
@@ -1201,13 +1075,13 @@
           status: "won",
           winnerId: remaining[0].id,
           winnerName: remaining[0].name,
-          reason: `${remaining[0].name} 成为最后的赢家`
+          reason: `${remaining[0].name} 成为最后的赢家`,
         };
         addLog(state, "gameover", null, state.tableOver.reason);
       } else if (remaining.length === 0) {
         state.tableOver = {
           status: "ended",
-          reason: "所有玩家都已淘汰"
+          reason: "所有玩家都已淘汰",
         };
         addLog(state, "gameover", null, state.tableOver.reason);
       } else {
@@ -1216,13 +1090,13 @@
     } else if (state.players[0].eliminated) {
       state.tableOver = {
         status: "lost",
-        reason: "你的筹码已经耗尽，本局结束"
+        reason: "你的筹码已经耗尽，本局结束",
       };
       addLog(state, "gameover", 0, state.tableOver.reason);
     } else if (remaining.length <= 1) {
       state.tableOver = {
         status: "won",
-        reason: "其他玩家已全部淘汰，你赢下牌桌"
+        reason: "其他玩家已全部淘汰，你赢下牌桌",
       };
       addLog(state, "gameover", null, state.tableOver.reason);
     } else {
@@ -1254,7 +1128,7 @@
           playerId: player.id,
           name: player.name,
           cards: hand,
-          evaluation
+          evaluation,
         });
       });
       evaluations.sort((a, b) => compareEvaluations(b.evaluation, a.evaluation));
@@ -1298,35 +1172,27 @@
           eligible: tiedWinners.slice(),
           winners: tiedWinners.slice(),
           tiedShowdown: true,
-          carried: false
-        }
+          carried: false,
+        },
       ];
     } else {
-      const payout = settlePots(
-        state,
-        evaluationsByPlayer,
-        showdown ? null : alive
-      );
+      const payout = settlePots(state, evaluationsByPlayer, showdown ? null : alive);
       payout.awards.forEach((award) => {
         awardsByPlayer.set(award.playerIndex, award.amount);
       });
       if (outrightWinner !== null && carryPotIn > 0) {
         state.players[outrightWinner].stack += carryPotIn;
-        awardsByPlayer.set(
-          outrightWinner,
-          (awardsByPlayer.get(outrightWinner) || 0) + carryPotIn
-        );
+        awardsByPlayer.set(outrightWinner, (awardsByPlayer.get(outrightWinner) || 0) + carryPotIn);
       }
       settlements = payout.settlements;
+      settlements[0].amount = potTotal;
     }
-    const awards = Array.from(awardsByPlayer.entries()).map(
-      ([playerIndex, amount]) => ({
-        playerIndex,
-        playerId: state.players[playerIndex].id,
-        name: state.players[playerIndex].name,
-        amount
-      })
-    );
+    const awards = Array.from(awardsByPlayer.entries()).map(([playerIndex, amount]) => ({
+      playerIndex,
+      playerId: state.players[playerIndex].id,
+      name: state.players[playerIndex].name,
+      amount,
+    }));
     const winnerIndices = tiedWinners.length
       ? tiedWinners.slice()
       : outrightWinner !== null
@@ -1352,11 +1218,9 @@
       carryPotIn,
       carryPotOut: 0,
       startingStacks: state.startingStacks.slice(),
-      tableOver: tableOver ? clone(tableOver) : null
+      tableOver: tableOver ? clone(tableOver) : null,
     };
-    const awardText = awards
-      .map((award) => `${award.name} +${award.amount}`)
-      .join("，");
+    const awardText = awards.map((award) => `${award.name} +${award.amount}`).join("，");
     addLog(
       state,
       "result",
@@ -1378,18 +1242,11 @@
     seats.forEach((participant, index) => {
       const current = state.players[index];
       if (!participant) {
-        state.players[index] = createOnlineEmptyPlayer(
-          index,
-          state.config.startingChips
-        );
+        state.players[index] = createOnlineEmptyPlayer(index, state.config.startingChips);
         return;
       }
       if (current.id !== participant.id) {
-        state.players[index] = createOnlinePlayer(
-          index,
-          participant,
-          state.config.startingChips
-        );
+        state.players[index] = createOnlinePlayer(index, participant, state.config.startingChips);
         return;
       }
       current.name = participant.name;
@@ -1456,13 +1313,13 @@
           simulated[index] = [
             entry.holeCard,
             entry.upCard,
-            entry.drawCard || pool[cursor++]
+            entry.drawCard || pool[cursor++],
           ].filter(Boolean);
         } else {
           simulated[index] = [
             pool[cursor++],
             entry.upCard,
-            entry.drawCard || pool[cursor++]
+            entry.drawCard || pool[cursor++],
           ].filter(Boolean);
         }
       });
@@ -1504,8 +1361,8 @@
           playerIndex: index,
           playerId: state.players[index].id,
           name: state.players[index].name,
-          equity: 100
-        }))
+          equity: 100,
+        })),
       };
     }
 
@@ -1574,12 +1431,12 @@
       playerIndex: index,
       playerId: state.players[index].id,
       name: state.players[index].name,
-      exact: (equity.get(index) / sampleCount) * 100
+      exact: (equity.get(index) / sampleCount) * 100,
     }));
     const rounded = exact.map((entry) => ({
       ...entry,
       equity: Math.floor(entry.exact),
-      fraction: entry.exact - Math.floor(entry.exact)
+      fraction: entry.exact - Math.floor(entry.exact),
     }));
     let remainder = 100 - rounded.reduce((sum, entry) => sum + entry.equity, 0);
     rounded
@@ -1595,7 +1452,7 @@
       sampleCount,
       players: rounded
         .map(({ fraction, ...entry }) => entry)
-        .sort((left, right) => right.equity - left.equity)
+        .sort((left, right) => right.equity - left.equity),
     };
   }
 
@@ -1603,8 +1460,7 @@
     const player = state.players[playerIndex];
     const cards = [player.holeCard, player.upCard, player.drawCard].filter(Boolean);
     const current = evaluateHandForPartial(cards);
-    const visibleHigh =
-      Math.max(...cards.map((card) => card.value)) / 18;
+    const visibleHigh = Math.max(...cards.map((card) => card.value)) / 18;
     return Math.min(1, current * 0.72 + visibleHigh * 0.28);
   }
 
@@ -1628,12 +1484,7 @@
 
   function chooseAiAction(state, playerIndex, difficulty) {
     const player = state.players[playerIndex];
-    if (
-      !player ||
-      state.mode === "online" ||
-      player.isHuman ||
-      state.actorIndex !== playerIndex
-    ) {
+    if (!player || state.mode === "online" || player.isHuman || state.actorIndex !== playerIndex) {
       throw new Error("不是 AI 的合法行动位置。");
     }
     const legal = getLegalActions(state, playerIndex);
@@ -1652,10 +1503,8 @@
     const callAmount = legal.call ? legal.call.amount : 0;
     const pot = roundPot(state.players);
     const potOdds = callAmount > 0 ? callAmount / (pot + callAmount) : 0;
-    const foldMargin =
-      level === "casual" ? 0.1 : level === "standard" ? 0.035 : 0.015;
-    const bluffChance =
-      level === "casual" ? 0.12 : level === "standard" ? 0.075 : 0.1;
+    const foldMargin = level === "casual" ? 0.1 : level === "standard" ? 0.035 : 0.015;
+    const bluffChance = level === "casual" ? 0.12 : level === "standard" ? 0.075 : 0.1;
 
     if (legal.call && equity + foldMargin < potOdds) {
       return { type: "fold", source: "ai" };
@@ -1669,22 +1518,16 @@
     }
 
     const wantsValueRaise =
-      equity >
-      (level === "casual" ? 0.7 : level === "standard" ? 0.63 : 0.59) *
-        player.caution;
+      equity > (level === "casual" ? 0.7 : level === "standard" ? 0.63 : 0.59) * player.caution;
     const wantsBluff = aiRandom(state) < bluffChance;
     if (legal.raise && (wantsValueRaise || wantsBluff)) {
-      const sizing =
-        wantsValueRaise
-          ? Math.max(0.52, Math.min(1, equity))
-          : 0.34 + aiRandom(state) * 0.28;
+      const sizing = wantsValueRaise
+        ? Math.max(0.52, Math.min(1, equity))
+        : 0.34 + aiRandom(state) * 0.28;
       const desired =
         state.currentBet +
         roundedChipAmount(
-          Math.max(
-            state.config.minBet,
-            (pot + callAmount) * sizing * player.aggression
-          ),
+          Math.max(state.config.minBet, (pot + callAmount) * sizing * player.aggression),
           legal.raise.step
         );
       const target = Math.min(legal.raise.max, Math.max(legal.raise.min, desired));
@@ -1710,9 +1553,7 @@
   }
 
   function currentActor(state) {
-    return Number.isInteger(state.actorIndex)
-      ? state.players[state.actorIndex]
-      : null;
+    return Number.isInteger(state.actorIndex) ? state.players[state.actorIndex] : null;
   }
 
   function phaseLabel(state) {
@@ -1721,7 +1562,7 @@
       dealing: "正在发牌",
       bet1: "第一轮下注",
       bet2: "第二轮下注",
-      complete: "本手结束"
+      complete: "本手结束",
     };
     return labels[state.phase] || state.phase;
   }
@@ -1740,6 +1581,8 @@
     createGame,
     startNextHand,
     getLegalActions,
+    cashTargetFor,
+    revealBlindCard,
     performAction,
     getEarlyFoldEligibility,
     performEarlyFold,
@@ -1759,6 +1602,6 @@
     roundPot,
     totalPot,
     cardText,
-    clone
+    clone,
   };
 });
