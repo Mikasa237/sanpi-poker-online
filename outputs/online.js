@@ -12,7 +12,7 @@
   const NUMBER_FORMATTER = new Intl.NumberFormat("zh-CN");
   const CLOCK_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
     hour: "2-digit",
-    minute: "2-digit"
+    minute: "2-digit",
   });
   const DEVICE_USER_AGENT = navigator.userAgent || "";
   const IS_IOS =
@@ -20,19 +20,8 @@
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const IS_HARMONY =
     /HarmonyOS|OpenHarmony|ArkWeb/i.test(DEVICE_USER_AGENT) ||
-    (/HuaweiBrowser/i.test(DEVICE_USER_AGENT) &&
-      /Mobile|Tablet/i.test(DEVICE_USER_AGENT));
-  const PREFERS_STATIC_BY_DEFAULT = IS_IOS || IS_HARMONY;
-  const QUICK_VOICE_FILES = Object.freeze({
-    hurry: "/assets/voice/quick-hurry.mp3",
-    call: "/assets/voice/quick-call.mp3",
-    think: "/assets/voice/quick-think.mp3",
-    nice: "/assets/voice/quick-nice.mp3",
-    close: "/assets/voice/quick-close.mp3",
-    friendly: "/assets/voice/quick-friendly.mp3",
-    again: "/assets/voice/quick-again.mp3",
-    wow: "/assets/voice/quick-wow.mp3"
-  });
+    (/HuaweiBrowser/i.test(DEVICE_USER_AGENT) && /Mobile|Tablet/i.test(DEVICE_USER_AGENT));
+  const PREFERS_STATIC_BY_DEFAULT = false;
   const PRESET_AVATARS = [
     { id: "jester", emoji: "🃏", color: "#70435f" },
     { id: "fox", emoji: "🦊", color: "#8d4d2f" },
@@ -43,24 +32,31 @@
     { id: "bear", emoji: "🐻", color: "#6b4a31" },
     { id: "wolf", emoji: "🐺", color: "#445462" },
     { id: "panda", emoji: "🐼", color: "#59635d" },
-    { id: "lion", emoji: "🦁", color: "#8b5b21" }
+    { id: "lion", emoji: "🦁", color: "#8b5b21" },
   ];
   const ONLINE_LAYOUTS = {
     1: [{ x: 50, y: 18 }],
-    2: [{ x: 17, y: 43 }, { x: 83, y: 43 }],
-    3: [{ x: 14, y: 48 }, { x: 50, y: 17 }, { x: 86, y: 48 }],
+    2: [
+      { x: 17, y: 43 },
+      { x: 83, y: 43 },
+    ],
+    3: [
+      { x: 14, y: 48 },
+      { x: 50, y: 17 },
+      { x: 86, y: 48 },
+    ],
     4: [
       { x: 11, y: 57 },
       { x: 26, y: 21 },
       { x: 74, y: 21 },
-      { x: 89, y: 57 }
+      { x: 89, y: 57 },
     ],
     5: [
       { x: 10, y: 61 },
       { x: 14, y: 35 },
       { x: 50, y: 16 },
       { x: 86, y: 35 },
-      { x: 90, y: 61 }
+      { x: 90, y: 61 },
     ],
     6: [
       { x: 9, y: 63 },
@@ -68,7 +64,7 @@
       { x: 28, y: 18 },
       { x: 72, y: 18 },
       { x: 90, y: 38 },
-      { x: 91, y: 63 }
+      { x: 91, y: 63 },
     ],
     7: [
       { x: 8, y: 68 },
@@ -77,7 +73,7 @@
       { x: 50, y: 13 },
       { x: 72, y: 17 },
       { x: 92, y: 43 },
-      { x: 92, y: 68 }
+      { x: 92, y: 68 },
     ],
     8: [
       { x: 8, y: 69 },
@@ -87,7 +83,7 @@
       { x: 58, y: 13 },
       { x: 78, y: 20 },
       { x: 92, y: 45 },
-      { x: 92, y: 69 }
+      { x: 92, y: 69 },
     ],
     9: [
       { x: 8, y: 70 },
@@ -98,8 +94,8 @@
       { x: 66, y: 14 },
       { x: 82, y: 16 },
       { x: 93, y: 45 },
-      { x: 92, y: 70 }
-    ]
+      { x: 92, y: 70 },
+    ],
   };
 
   const state = {
@@ -122,7 +118,7 @@
     draftAvatars: {
       create: "preset:jester",
       join: "preset:jester",
-      rename: "preset:jester"
+      rename: "preset:jester",
     },
     identity: null,
     identityUnlocked: false,
@@ -134,7 +130,7 @@
       sound: true,
       motion: true,
       performanceMode: PREFERS_STATIC_BY_DEFAULT ? "lite" : "full",
-      localChatMuted: false
+      localChatMuted: false,
     },
     pageHidden: false,
     renderFrame: null,
@@ -155,7 +151,7 @@
     equityRenderSignature: "",
     voiceQueue: [],
     voicePlaying: false,
-    voiceCache: new Map(),
+
     audioContext: null,
     rewindTickTimer: null,
   };
@@ -238,14 +234,15 @@
     "onlineTurnAlert",
     "onlineTurnAlertText",
     "onlineGoToActionButton",
-    "revivalPanel",
-    "revivalTitle",
-    "revivalCountdown",
-    "revivalDescription",
-    "revivalActions",
-    "revivalAcceptButton",
-    "revivalDeferButton",
-    "revivalDecisionNotice",
+    "lookPanel",
+    "lookClock",
+    "turnReveal",
+    "lookNote",
+    "lookTitle",
+    "lookActions",
+    "lookSee",
+    "lookBlind",
+
     "onlineSeatLayer",
     "onlineHumanHandZone",
     "spectatorNotice",
@@ -346,7 +343,7 @@
     "orientationPromptTitle",
     "orientationPromptText",
     "orientationAutoButton",
-    "onlineToast"
+    "onlineToast",
   ];
 
   function cacheElements() {
@@ -373,10 +370,7 @@
   }
 
   function performanceLite() {
-    return (
-      state.preferences.performanceMode === "lite" ||
-      !state.preferences.motion
-    );
+    return state.preferences.performanceMode === "lite" || !state.preferences.motion;
   }
 
   function scheduleRender() {
@@ -401,7 +395,9 @@
   }
 
   function normalizeIdentityPin(value) {
-    return String(value || "").replace(/\D/g, "").slice(0, 6);
+    return String(value || "")
+      .replace(/\D/g, "")
+      .slice(0, 6);
   }
 
   function identityPinIsValid(value) {
@@ -409,9 +405,7 @@
   }
 
   function bytesToHex(bytes) {
-    return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join(
-      ""
-    );
+    return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
   }
 
   function loadIdentityRecord() {
@@ -437,7 +431,7 @@
         pinHash: parsed.pinHash,
         name: parsed.name.trim().slice(0, 12),
         avatar: parsed.avatar || "preset:jester",
-        updatedAt: Number(parsed.updatedAt) || Date.now()
+        updatedAt: Number(parsed.updatedAt) || Date.now(),
       };
     } catch {
       return null;
@@ -477,7 +471,7 @@
       pinHash: await hashIdentityPin(pin, salt),
       name,
       avatar,
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
     };
   }
 
@@ -507,18 +501,14 @@
       : state.identityUnlocked
         ? "本机身份已验证"
         : "输入本机身份码";
-    el.identityBadge.textContent = hasIdentity
-      ? "仅保存在本机"
-      : "首次使用 · 请设置";
+    el.identityBadge.textContent = hasIdentity ? "仅保存在本机" : "首次使用 · 请设置";
     el.identityHint.textContent = !hasIdentity
       ? "先设置 6 位数字身份码，再填写昵称和头像；成功进入房间后才会保存。"
       : state.identityUnlocked
         ? "昵称和头像已自动载入，无需重复填写。"
         : "本机已保存身份，输入身份码即可恢复昵称和头像。";
     el.identityPinField.hidden = Boolean(hasIdentity && state.identityUnlocked);
-    el.identityProfilePreview.hidden = !(
-      hasIdentity && state.identityUnlocked
-    );
+    el.identityProfilePreview.hidden = !(hasIdentity && state.identityUnlocked);
     el.resetIdentityButton.hidden = !hasIdentity || state.identityUnlocked;
     el.createProfileFields.hidden = hasIdentity;
     el.joinProfileFields.hidden = hasIdentity;
@@ -528,18 +518,13 @@
     el.joinRoomButton.disabled = !unlocked || !payloadCanSubmit(pinValue);
     if (hasIdentity && state.identityUnlocked) {
       el.identityProfileName.textContent = state.identity.name;
-      renderProfileAvatar(
-        el.identityAvatarPreview,
-        state.identity.avatar
-      );
+      renderProfileAvatar(el.identityAvatarPreview, state.identity.avatar);
     }
     refreshHostEntryVisibility();
   }
 
   function payloadCanSubmit(pinValue) {
-    return state.identity
-      ? state.identityUnlocked
-      : identityPinIsValid(pinValue);
+    return state.identity ? state.identityUnlocked : identityPinIsValid(pinValue);
   }
 
   async function verifyIdentityPin() {
@@ -623,7 +608,7 @@
         tokenKey(code),
         JSON.stringify({
           token: payload.token,
-          userId: payload.userId
+          userId: payload.userId,
         })
       );
     } catch {
@@ -659,7 +644,7 @@
     const response = await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(body || {})
+      body: JSON.stringify(body || {}),
     });
     let payload = {};
     try {
@@ -720,7 +705,7 @@
         state.identity = {
           ...state.identity,
           name,
-          updatedAt: Date.now()
+          updatedAt: Date.now(),
         };
         localStorage.setItem(IDENTITY_KEY, JSON.stringify(state.identity));
       }
@@ -739,7 +724,7 @@
         state.identity = {
           ...state.identity,
           avatar,
-          updatedAt: Date.now()
+          updatedAt: Date.now(),
         };
         localStorage.setItem(IDENTITY_KEY, JSON.stringify(state.identity));
       }
@@ -762,18 +747,18 @@
   function loadPreferences() {
     try {
       const saved = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
-      state.preferences = Object.assign(
-        state.preferences,
-        saved
-      );
+      state.preferences = Object.assign(state.preferences, saved);
       if (!Object.prototype.hasOwnProperty.call(saved, "performanceMode")) {
-        const lite =
-          PREFERS_STATIC_BY_DEFAULT || saved.motion === false;
+        const lite = PREFERS_STATIC_BY_DEFAULT || saved.motion === false;
         state.preferences.performanceMode = lite ? "lite" : "full";
         state.preferences.motion = !lite;
       }
     } catch {
       // Defaults are already loaded.
+    }
+    if (!state.preferences.effectsChosen && (IS_IOS || IS_HARMONY)) {
+      state.preferences.performanceMode = "full";
+      state.preferences.motion = true;
     }
     if (state.preferences.performanceMode !== "full") {
       state.preferences.performanceMode = "lite";
@@ -823,10 +808,7 @@
   function applyOrientationPreference() {
     const actual = physicalOrientation();
     const phoneLayout = hasPhoneLayout();
-    const mismatch =
-      phoneLayout &&
-      state.orientation !== "auto" &&
-      state.orientation !== actual;
+    const mismatch = phoneLayout && state.orientation !== "auto" && state.orientation !== actual;
     document.body.dataset.screenLayout = actual;
     document.body.dataset.orientationPreference = state.orientation;
     document.body.classList.toggle("orientation-prompt-open", mismatch);
@@ -842,14 +824,11 @@
         ? "屏幕方向：自动跟随，点击切换"
         : `屏幕方向：${state.orientation === "portrait" ? "竖屏" : "横屏"}，点击切换`;
     el.orientationModeSelect.value = state.orientation;
-    el.orientationModeSelect.closest(".orientation-tools-field").hidden =
-      !phoneLayout;
+    el.orientationModeSelect.closest(".orientation-tools-field").hidden = !phoneLayout;
     el.orientationPrompt.hidden = !mismatch;
     if (mismatch) {
       const landscape = state.orientation === "landscape";
-      el.orientationPromptTitle.textContent = landscape
-        ? "请把手机横过来"
-        : "请把手机转为竖屏";
+      el.orientationPromptTitle.textContent = landscape ? "请把手机横过来" : "请把手机转为竖屏";
       el.orientationPromptText.textContent = landscape
         ? "旋转设备后，牌桌会自动切换到横屏布局。"
         : "旋转设备后，牌桌会自动恢复竖屏第一视角。";
@@ -871,16 +850,11 @@
       return;
     }
     try {
-      if (
-        document.documentElement.requestFullscreen &&
-        !document.fullscreenElement
-      ) {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
         await document.documentElement.requestFullscreen();
       }
       if (screen.orientation?.lock) {
-        await screen.orientation.lock(
-          state.orientation === "portrait" ? "portrait" : "landscape"
-        );
+        await screen.orientation.lock(state.orientation === "portrait" ? "portrait" : "landscape");
       }
     } catch {
       // Browsers commonly reject orientation locks outside an installed app.
@@ -902,21 +876,16 @@
   }
 
   function presetAvatar(avatar) {
-    return (
-      PRESET_AVATARS.find((entry) => avatar === `preset:${entry.id}`) ||
-      PRESET_AVATARS[0]
-    );
+    return PRESET_AVATARS.find((entry) => avatar === `preset:${entry.id}`) || PRESET_AVATARS[0];
   }
 
   function avatarMarkup(userOrAvatar, classes) {
     const avatar =
-      typeof userOrAvatar === "string"
-        ? userOrAvatar
-        : userOrAvatar?.avatarUrl || "preset:jester";
+      typeof userOrAvatar === "string" ? userOrAvatar : userOrAvatar?.avatarUrl || "preset:jester";
     const extra = classes || "";
     if (avatar.startsWith("preset:")) {
       const preset = presetAvatar(avatar);
-      return `<span class="avatar ${extra}" style="background:${preset.color}"><span class="avatar-glyph" aria-hidden="true">${preset.emoji}</span></span>`;
+      return `<span class="avatar ${extra}" style="background:${preset.color}">${icon(preset.id)}</span>`;
     }
     return `<span class="avatar ${extra}"><img class="avatar-image" src="${escapeHtml(
       avatar
@@ -929,7 +898,7 @@
     }
     if (avatar.startsWith("preset:")) {
       const preset = presetAvatar(avatar);
-      container.textContent = preset.emoji;
+      container.innerHTML = icon(preset.id);
       container.style.background = preset.color;
     } else {
       container.style.background = "";
@@ -943,7 +912,7 @@
     const pairs = [
       ["create", el.createPresetAvatars],
       ["join", el.joinPresetAvatars],
-      ["rename", el.renamePresetAvatars]
+      ["rename", el.renamePresetAvatars],
     ];
     pairs.forEach(([mode, container]) => {
       if (!container) {
@@ -952,12 +921,10 @@
       container.innerHTML = PRESET_AVATARS.map(
         (preset) =>
           `<button type="button" class="avatar-preset-button ${
-            state.draftAvatars[mode] === `preset:${preset.id}`
-              ? "is-selected"
-              : ""
+            state.draftAvatars[mode] === `preset:${preset.id}` ? "is-selected" : ""
           }" data-avatar-mode="${mode}" data-preset="${
             preset.id
-          }" aria-label="选择${preset.emoji}头像">${preset.emoji}</button>`
+          }" aria-label="选择${preset.emoji}头像">${icon(preset.id)}</button>`
       ).join("");
     });
     renderProfileAvatar(el.createAvatarPreview, state.draftAvatars.create);
@@ -972,18 +939,13 @@
     if (file.size > 10 * 1024 * 1024) {
       throw new Error("原始图片不能超过 10MB。");
     }
-    const signature = new Uint8Array(
-      await file.slice(0, 32).arrayBuffer()
-    );
+    const signature = new Uint8Array(await file.slice(0, 32).arrayBuffer());
     const isPng =
       signature[0] === 0x89 &&
       signature[1] === 0x50 &&
       signature[2] === 0x4e &&
       signature[3] === 0x47;
-    const isJpeg =
-      signature[0] === 0xff &&
-      signature[1] === 0xd8 &&
-      signature[2] === 0xff;
+    const isJpeg = signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff;
     const isWebp =
       String.fromCharCode(...signature.slice(0, 4)) === "RIFF" &&
       String.fromCharCode(...signature.slice(8, 12)) === "WEBP";
@@ -1013,7 +975,7 @@
     let bitmap = null;
     if (typeof createImageBitmap === "function") {
       bitmap = await createImageBitmap(file, {
-        imageOrientation: "from-image"
+        imageOrientation: "from-image",
       }).catch(() => null);
     }
     if (!bitmap) {
@@ -1041,9 +1003,7 @@
     bitmap.close?.();
     const encode = (targetCanvas, quality = 0.82) => {
       const dataUrl = targetCanvas.toDataURL("image/webp", quality);
-      return dataUrl.startsWith("data:image/webp")
-        ? dataUrl
-        : targetCanvas.toDataURL("image/png");
+      return dataUrl.startsWith("data:image/webp") ? dataUrl : targetCanvas.toDataURL("image/png");
     };
     let dataUrl = encode(canvas);
     if (dataUrl.length > 250_000) {
@@ -1117,10 +1077,8 @@
     const identityReady = !state.identity || state.identityUnlocked;
     el.hostPrivatePanel.hidden = !privateHost;
     el.identityGate.hidden = privateHost;
-    el.createRoomPanel.hidden =
-      state.entryMode !== "create" || privateHost || !identityReady;
-    el.joinRoomPanel.hidden =
-      state.entryMode !== "join" || !identityReady;
+    el.createRoomPanel.hidden = state.entryMode !== "create" || privateHost || !identityReady;
+    el.joinRoomPanel.hidden = state.entryMode !== "join" || !identityReady;
   }
 
   async function verifyHostToken() {
@@ -1133,7 +1091,7 @@
       const response = await fetch("/api/host/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token: state.hostToken })
+        body: JSON.stringify({ token: state.hostToken }),
       });
       if (!response.ok) {
         state.hostToken = null;
@@ -1175,15 +1133,11 @@
         pin,
         name: state.identity.name,
         avatar: state.identity.avatar,
-        newIdentity: null
+        newIdentity: null,
       };
     }
-    const name = el.createRoomPanel.hidden
-      ? el.joinName.value.trim()
-      : el.createName.value.trim();
-    const avatar = el.createRoomPanel.hidden
-      ? state.draftAvatars.join
-      : state.draftAvatars.create;
+    const name = el.createRoomPanel.hidden ? el.joinName.value.trim() : el.createName.value.trim();
+    const avatar = el.createRoomPanel.hidden ? state.draftAvatars.join : state.draftAvatars.create;
     if (!name) {
       setIdentityError("请填写昵称。");
       (el.createRoomPanel.hidden ? el.joinName : el.createName).focus();
@@ -1194,7 +1148,7 @@
         pin,
         name,
         avatar,
-        newIdentity: await createIdentity(pin, name, avatar)
+        newIdentity: await createIdentity(pin, name, avatar),
       };
     } catch (error) {
       setIdentityError(error.message);
@@ -1226,10 +1180,7 @@
         name,
         seatCap,
         avatar,
-        ownerToken:
-          state.hostPortalMode && state.hostAuthorized
-            ? state.hostToken
-            : undefined
+        ownerToken: state.hostPortalMode && state.hostAuthorized ? state.hostToken : undefined,
       });
       saveSession(payload.roomCode, payload);
       persistNewIdentity(identity.newIdentity);
@@ -1261,10 +1212,7 @@
     const { name, avatar } = identity;
     el.joinRoomButton.disabled = true;
     try {
-      const payload = await requestJson(
-        `/api/rooms/${state.roomCode}/join`,
-        { name, avatar }
-      );
+      const payload = await requestJson(`/api/rooms/${state.roomCode}/join`, { name, avatar });
       saveSession(state.roomCode, payload);
       persistNewIdentity(identity.newIdentity);
       rememberName(name);
@@ -1287,10 +1235,9 @@
     state.token = saved.token;
     state.userId = saved.userId;
     try {
-      const payload = await requestJson(
-        `/api/rooms/${state.roomCode}/join`,
-        { token: saved.token }
-      );
+      const payload = await requestJson(`/api/rooms/${state.roomCode}/join`, {
+        token: saved.token,
+      });
       saveSession(state.roomCode, payload);
       showRoom();
       connectSocket();
@@ -1307,10 +1254,7 @@
   async function restoreFragmentSession(token) {
     state.token = token;
     try {
-      const payload = await requestJson(
-        `/api/rooms/${state.roomCode}/join`,
-        { token }
-      );
+      const payload = await requestJson(`/api/rooms/${state.roomCode}/join`, { token });
       saveSession(state.roomCode, payload);
       showRoom();
       connectSocket();
@@ -1337,7 +1281,7 @@
         JSON.stringify({
           type: "auth",
           roomCode: state.roomCode,
-          token: state.token
+          token: state.token,
         })
       );
     });
@@ -1351,19 +1295,24 @@
         return;
       }
       if (message.type === "room:state") {
+        const previousRoom = state.room;
         state.room = message.room;
         state.pendingAction = false;
         finalizePendingProfileUpdate();
         setConnection("connected", "已连接");
         showRoom();
         scheduleRender();
-        playResultSoundForGame(state.room.game);
+        playDecisionEffects(previousRoom, state.room);
+        if (previousRoom?.code === state.room.code && previousRoom.game?.handNo === state.room.game?.handNo && previousRoom.game?.phase !== "complete") playResultSoundForGame(state.room.game);
         if (!state.pageHidden) {
           flushChatBubble();
         }
       } else if (message.type === "room:chat") {
         handleIncomingChat(message.message);
+      } else if (message.type === "table:fx") {
+        actionBurst(message);
       } else if (message.type === "room:emote") {
+        handleIncomingChat(message.message);
         animateIncomingEmote(message.message);
       } else if (message.type === "room:chat-history") {
         if (state.room?.chat) {
@@ -1423,11 +1372,7 @@
   }
 
   function ensureAudioContext() {
-    if (
-      state.pageHidden ||
-      !state.preferences.sound ||
-      state.preferences.localChatMuted
-    ) {
+    if (state.pageHidden || !state.preferences.sound) {
       return null;
     }
     if (!state.audioContext) {
@@ -1443,250 +1388,1225 @@
     return state.audioContext;
   }
 
-  function playTone(frequency, duration, volume, type) {
-    const context = ensureAudioContext();
-    if (!context) {
-      return;
-    }
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = type || "sine";
-    oscillator.frequency.setValueAtTime(frequency, context.currentTime);
-    gain.gain.setValueAtTime(0.0001, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      volume,
-      context.currentTime + 0.015
-    );
-    gain.gain.exponentialRampToValueAtTime(
-      0.0001,
-      context.currentTime + duration
-    );
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + duration + 0.03);
-  }
-
-  function playDealSound(slot) {
-    if (performanceLite()) {
-      return;
-    }
-    playNoiseBurst(0.038, slot === "up" ? 0.006 : 0.0045, 1500);
-    playTone(slot === "up" ? 520 : 350, 0.045, 0.011, "triangle");
-  }
-
-  function playNoiseBurst(duration, volume, centerFrequency) {
-    const context = ensureAudioContext();
-    if (!context) {
-      return;
-    }
-    const frameCount = Math.ceil(context.sampleRate * duration);
-    const buffer = context.createBuffer(1, frameCount, context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let index = 0; index < frameCount; index += 1) {
-      data[index] = (Math.random() * 2 - 1) * (1 - index / frameCount);
-    }
-    const source = context.createBufferSource();
-    const filter = context.createBiquadFilter();
-    const gain = context.createGain();
-    filter.type = "bandpass";
-    filter.frequency.value = centerFrequency;
-    filter.Q.value = 0.7;
-    gain.gain.setValueAtTime(volume, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.0001,
-      context.currentTime + duration
-    );
-    source.buffer = buffer;
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(context.destination);
-    source.start();
-  }
-
-  function playChatTone(direction) {
-    if (direction === "send") {
-      playTone(760, 0.055, 0.011, "sine");
-      window.setTimeout(() => playTone(920, 0.045, 0.007, "sine"), 35);
-      return;
-    }
-    playTone(610, 0.07, 0.01, "sine");
-  }
-
-  function playActionSound(type) {
-    if (type === "fold") {
-      playNoiseBurst(0.12, 0.004, 900);
-      playTone(240, 0.1, 0.01, "triangle");
-      return;
-    }
-    if (type === "all_in") {
-      [0, 60, 120].forEach((delay, index) => {
-        window.setTimeout(
-          () => playTone(260 + index * 80, 0.1, 0.012, "triangle"),
-          delay
-        );
-      });
-      playNoiseBurst(0.18, 0.01, 700);
-      return;
-    }
-    playTone(type === "raise" ? 420 : 330, 0.055, 0.012, "triangle");
-    window.setTimeout(
-      () => playTone(type === "raise" ? 620 : 460, 0.07, 0.008, "triangle"),
-      45
+  // Midnight table: audio buses, limited speech queue and cached one-shot samples.
+  const byId = (id) => document.getElementById(id);
+  const props = {
+    egg: "鸡蛋",
+    tomato: "番茄",
+    flower: "鲜花",
+    slipper: "拖鞋",
+    poop: "便便",
+    brick: "板砖",
+    cucumber: "黄瓜",
+    melon: "西瓜",
+    tea: "茶水",
+    beer: "啤酒",
+    champagne: "香槟",
+    money: "钞票",
+    clap: "鼓掌",
+    clown: "小丑",
+    crown: "皇冠",
+    fish: "咸鱼",
+  };
+  const icon = (id) =>
+    '<svg class="club-icon" aria-hidden="true" viewBox="0 0 64 64"><use href="/assets/club.svg#' +
+    id +
+    '"/></svg>';
+  const userName = (id) => state.room?.users.find((u) => u.id === id)?.name || "玩家";
+  const themes = ["午夜牌厅", "真实牌桌", "黑金奢华", "川渝茶馆", "搞怪朋友局", "极简清脆"];
+  const channels = { game: "游戏音效", prop: "道具音效", talk: "聊天语音", room: "环境音" };
+  const mix = { theme: 0, voice: "m", game: 65, prop: 55, talk: 85, room: 0, favorites: [] };
+  const buses = {},
+    clips = new Map();
+  let ambience,
+    speech,
+    speechSerial = 0;
+  function setupMix() {
+    Object.assign(mix, state.preferences.club);
+    byId("clubVoice").value = mix.voice;
+    byId("mixControls").innerHTML =
+      '<label>提示音<select id="clubTheme">' +
+      themes.map((t, i) => '<option value="' + i + '">' + t + "</option>").join("") +
+      '</select></label><button id="previewCue">试听提示音</button>' +
+      Object.entries(channels)
+        .map(
+          ([id, label]) =>
+            "<label>" +
+            label +
+            '<input type="range" min="0" max="100" data-bus="' +
+            id +
+            '" value="' +
+            mix[id] +
+            '"></label>'
+        )
+        .join("");
+    byId("clubTheme").value = mix.theme;
+    byId("clubTheme").onchange = (e) => {
+      mix.theme = +e.target.value;
+      saveMix();
+      cue("turn");
+    };
+    byId("previewCue").onclick = () => cue("turn");
+    byId("mixOpen").onclick = () => byId("mixer").showModal();
+    byId("clubVoice").onchange = (e) => {
+      mix.voice = e.target.value;
+      saveMix();
+    };
+    byId("mixControls").oninput = (e) => {
+      if (e.target.dataset.bus) {
+        mix[e.target.dataset.bus] = +e.target.value;
+        saveMix();
+      }
+    };
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        if (ensureAudioContext()) syncMix();
+      },
+      { passive: true }
     );
   }
-
+  function saveMix() {
+    state.preferences.club = mix;
+    savePreferences();
+    syncMix();
+  }
+  function syncMix() {
+    const c = state.audioContext,
+      on = !state.pageHidden && state.preferences.sound;
+    if (!on || state.preferences.localChatMuted || !mix.talk) stopVoice();
+    if (!c) return;
+    for (const id of Object.keys(channels)) {
+      if (!buses[id]) {
+        buses[id] = c.createGain();
+        buses[id].connect(c.destination);
+      }
+      const muted = !on || (state.preferences.localChatMuted && ["talk", "prop"].includes(id));
+      buses[id].gain.setTargetAtTime(muted ? 0 : mix[id] / 100, c.currentTime, 0.012);
+    }
+    if (mix.room && on && state.room?.game && !ambience) {
+      const buf = c.createBuffer(1, c.sampleRate * 4, c.sampleRate),
+        data = buf.getChannelData(0);
+      let v = 0;
+      for (let i = 0; i < data.length; i++) {
+        v = 0.974 * v + 0.003 * (Math.random() - 0.5);
+        data[i] = v;
+      }
+      ambience = c.createBufferSource();
+      ambience.buffer = buf;
+      ambience.loop = true;
+      ambience.connect(buses.room);
+      ambience.start();
+    } else if (ambience && (!on || !mix.room || !state.room?.game)) {
+      ambience.stop();
+      ambience = null;
+    }
+  }
+  function soundContext(bus) {
+    if (!mix[bus] || (state.preferences.localChatMuted && ["prop", "talk"].includes(bus))) return;
+    const c = ensureAudioContext();
+    if (!c) return;
+    if (!buses[bus]) syncMix();
+    return c;
+  }
+  function route(c, node, bus, pan) {
+    if (c.createStereoPanner && pan) {
+      const p = c.createStereoPanner();
+      p.pan.value = Math.min(0.75, Math.max(-0.75, pan));
+      node.connect(p);
+      p.connect(buses[bus]);
+    } else node.connect(buses[bus]);
+  }
+  function clip(c, path) {
+    if (!clips.has(path)) {
+      if (clips.size > 38) clips.delete(clips.keys().next().value);
+      clips.set(
+        path,
+        fetch(path)
+          .then((r) => {
+            if (!r.ok) throw Error();
+            return r.arrayBuffer();
+          })
+          .then((b) => c.decodeAudioData(b))
+          .catch(() => {
+            clips.delete(path);
+            return null;
+          })
+      );
+    }
+    return clips.get(path);
+  }
+  async function sample(name, volume = 0.65, pan = 0, bus = "game", rate = 1) {
+    const c = soundContext(bus);
+    if (!c) return;
+    const b = await clip(c, "/assets/" + name + ".mp3");
+    if (!b || state.pageHidden) return;
+    const n = c.createBufferSource(),
+      g = c.createGain();
+    n.buffer = b;
+    n.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
+    g.gain.value = volume;
+    n.connect(g);
+    route(c, g, bus, pan);
+    n.start();
+  }
+  function stopVoice() {
+    speechSerial++;
+    state.voiceQueue.length = 0;
+    if (speech) {
+      speech.onended = null;
+      speech.stop();
+      speech = null;
+    }
+    state.voicePlaying = false;
+  }
+  function say(id, voice = "m", preview = false) {
+    if (preview) stopVoice();
+    if (!soundContext("talk")) return;
+    if (state.voiceQueue.length >= 2) state.voiceQueue.shift();
+    state.voiceQueue.push({ id, voice });
+    if (!state.voicePlaying) nextVoice();
+  }
+  async function nextVoice() {
+    const entry = state.voiceQueue.shift(),
+      c = soundContext("talk");
+    if (!entry || !c) {
+      state.voicePlaying = false;
+      speech = null;
+      return;
+    }
+    const serial = ++speechSerial;
+    state.voicePlaying = true;
+    const b = await clip(
+      c,
+      "/assets/voice/" +
+        (entry.voice === "f" ? "f" : "m") +
+        "-" +
+        encodeURIComponent(entry.id) +
+        ".mp3?v=publiccast1"
+    );
+    if (serial !== speechSerial) return;
+    if (!b) {
+      nextVoice();
+      return;
+    }
+    speech = c.createBufferSource();
+    speech.buffer = b;
+    speech.connect(buses.talk);
+    speech.onended = nextVoice;
+    speech.start();
+  }
+  // Short decaying partials and filtered impacts add body to each material.
+  function hit(freq, duration, gain, delay = 0, pan = 0, bus = "game", noise = false, end = freq) {
+    const c = soundContext(bus);
+    if (!c) return;
+    let n, out;
+    const t = c.currentTime + delay,
+      g = c.createGain();
+    if (noise) {
+      const b = c.createBuffer(1, Math.ceil(duration * c.sampleRate), c.sampleRate),
+        data = b.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      n = c.createBufferSource();
+      n.buffer = b;
+      out = c.createBiquadFilter();
+      out.type = "bandpass";
+      out.frequency.value = freq;
+      n.connect(out);
+    } else {
+      n = out = c.createOscillator();
+      n.frequency.setValueAtTime(freq, t);
+      n.frequency.exponentialRampToValueAtTime(end, t + duration);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    out.connect(g);
+    route(c, g, bus, pan);
+    n.start(t);
+    n.stop(t + duration);
+  }
+  function cue(type) {
+    if (mix.theme === 1) {
+      sample(type === "win" ? "collect" : "chips");
+      return;
+    }
+    if (mix.theme === 3) {
+      sample("flip", 0.55);
+      sample(type, 0.68);
+      return;
+    }
+    const notes = [[293, 440, 587], [], [392, 587, 784, 1175], [], [220, 392, 660], [880]][
+      mix.theme
+    ];
+    notes.forEach((f, i) => {
+      f *= type === "loss" ? 0.5 : type === "win" ? 1.34 : 1;
+      hit(f, 0.48, 0.074, i * 0.078, 0, "game", false, mix.theme === 4 ? f * 1.45 : f);
+      hit(f * 2.01, 0.15, 0.022, i * 0.078);
+    });
+  }
+  function playDealSound() {
+    sample("deal", 0.55);
+  }
   function playShuffleCeremonySound() {
-    if (performanceLite()) {
+    sample("shuffle");
+  }
+  function playChatTone() {
+    hit(660, 0.11, 0.035, 0, 0, "talk", false, 910);
+  }
+  function impact(id, pan) {
+    const [body, air, decay, count] = {
+      egg: [230, 4900, 0.11, 4],
+      tomato: [115, 850, 0.25, 6],
+      flower: [920, 5200, 0.45, 3],
+      slipper: [140, 2600, 0.15, 2],
+      poop: [90, 580, 0.33, 3],
+      brick: [66, 490, 0.36, 2],
+      cucumber: [305, 3400, 0.13, 3],
+      melon: [125, 1200, 0.17, 8],
+      tea: [480, 1950, 0.28, 7],
+      beer: [1280, 3600, 0.47, 2],
+      champagne: [380, 5400, 0.37, 6],
+      money: [630, 4400, 0.1, 6],
+      clap: [350, 2100, 0.19, 4],
+      clown: [335, 710, 0.23, 2],
+      crown: [1046, 2900, 0.58, 3],
+      fish: [136, 1800, 0.18, 3],
+    }[id];
+    const bright = ["beer", "flower", "crown"].includes(id);
+    for (let i = 0; i < count; i++) {
+      const t = i * (id === "clap" ? 0.14 : bright ? 0.085 : 0.036),
+        f = body * (bright ? [1, 1.25, 1.5][i] : 1 + Math.random() * 0.23);
+      hit(air, decay, 0.42 / (1 + i * 0.3), t, pan, "prop", true);
+      hit(
+        f,
+        decay,
+        (id === "money" ? 0.013 : 0.11) / (1 + i * 0.2),
+        t,
+        pan,
+        "prop",
+        false,
+        bright ? f : f * 0.43
+      );
+    }
+  }
+
+  let category = "推荐",
+    replyId = "",
+    replyTimer,
+    clubKey = "";
+  function paintClub() {
+    const chat = state.room?.chat;
+    if (!chat) return;
+    const game = state.room.game;
+    const key = [
+      state.room.code,
+      category,
+      chat.enabled,
+      chat.muted,
+      game?.phase,
+      state.room.status,
+      mix.favorites.join(),
+      game?.summary?.winners?.join(),
+    ].join("|");
+    if (key === clubKey) return;
+    clubKey = key;
+    const cats = [
+      "推荐",
+      "道具",
+      "收藏",
+      "常用",
+      "催促",
+      "挑衅",
+      "嘲讽",
+      "诈唬",
+      "破防",
+      "庆祝",
+      "回敬",
+      "复活",
+    ];
+    byId("clubTabs").innerHTML = cats
+      .map(
+        (c) =>
+          '<button type="button" data-cat="' +
+          c +
+          '" aria-pressed="' +
+          (category === c) +
+          '">' +
+          c +
+          "</button>"
+      )
+      .join("");
+    const off = chat.enabled && !chat.muted ? "" : " disabled";
+    if (category === "道具") {
+      el.quickPhraseBar.innerHTML =
+        '<div class="prop-grid">' +
+        chat.emoteItems
+          .filter((k) => Object.hasOwn(props, k))
+          .map(
+            (k) =>
+              '<button type="button" class="emote-button" data-emote="' +
+              k +
+              '"' +
+              off +
+              ">" +
+              icon(k) +
+              props[k] +
+              "</button>"
+          )
+          .join("") +
+        "</div>";
       return;
     }
-    playNoiseBurst(0.28, 0.012, 1200);
-    [0, 120, 240, 360].forEach((delay, index) => {
-      window.setTimeout(
-        () => playNoiseBurst(0.09, 0.006, 900 + index * 260),
-        delay
-      );
+    const suggest = state.room.self?.rewindEligible
+      ? "复活"
+      : game?.phase === "complete"
+        ? game.summary?.winners?.includes(findSelfGameIndex(game))
+          ? "庆祝"
+          : "破防"
+        : game?.phase === "bet2"
+          ? "诈唬"
+          : "挑衅";
+    el.quickPhraseBar.innerHTML =
+      chat.quickPhrases
+        .filter((p) =>
+          category === "收藏"
+            ? mix.favorites.includes(p.id)
+            : (p.category || "常用") === (category === "推荐" ? suggest : category)
+        )
+        .map(
+          (p) =>
+            '<div class="phrase-line"><button data-phrase-id="' +
+            p.id +
+            '"' +
+            off +
+            ">" +
+            escapeHtml(p.text) +
+            '</button><button title="试听" aria-label="试听" data-hear="' +
+            p.id +
+            '">▷</button><button title="收藏" aria-label="收藏" data-fav="' +
+            p.id +
+            '">' +
+            (mix.favorites.includes(p.id) ? "★" : "☆") +
+            "</button></div>"
+        )
+        .join("") || "<p>点语音旁的 ☆ 收藏常用句。</p>";
+    el.quickPhraseBar.scrollTop = 0;
+  }
+  function offerReply(m) {
+    const b = byId("retort");
+    if (
+      state.preferences.localChatMuted ||
+      !state.room.chat.enabled ||
+      state.room.chat.muted ||
+      state.pageHidden
+    )
+      return;
+    clearTimeout(replyTimer);
+    b.hidden = false;
+    b.textContent = "回敬 " + userName(m.userId) + " ↗";
+    b.onclick = () => {
+      direct(m.userId, "回敬", m.id);
+      b.hidden = true;
+    };
+    replyTimer = setTimeout(() => (b.hidden = true), 5200);
+  }
+  function direct(id, tab, reply = "") {
+    if (!state.room?.users.some((u) => u.id === id) || id === state.room.self.id) return;
+    category = tab;
+    replyId = reply;
+    setOpponentDrawerOpen(false);
+    setSocialTab("chat");
+    if (el.mobileToolsButton.getBoundingClientRect().width) setMobileToolsOpen(true);
+    el.emoteTarget.value = id;
+    requestAnimationFrame(() => byId("club").scrollIntoView({ block: "nearest" }));
+  }
+  function direction() {
+    return { targetId: el.emoteTarget.value, replyTo: replyId };
+  }
+  function bindClub() {
+    byId("clubTabs").onclick = (e) => {
+      if (e.target.dataset.cat) {
+        category = e.target.dataset.cat;
+        paintClub();
+      }
+    };
+    el.emoteTarget.onchange = () => (replyId = "");
+    el.quickPhraseBar.onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.disabled) return;
+      const { fav, hear, emote, phraseId } = b.dataset;
+      if (fav) {
+        mix.favorites = mix.favorites.includes(fav)
+          ? mix.favorites.filter((i) => i !== fav)
+          : mix.favorites.concat(fav);
+        const pos = el.quickPhraseBar.scrollTop;
+        saveMix();
+        paintClub();
+        el.quickPhraseBar.scrollTop = pos;
+        return;
+      }
+      if (hear) {
+        say(hear, mix.voice, true);
+        return;
+      }
+      if (emote && !el.emoteTarget.value) {
+        showToast("先选择互动对象，或点对方头像");
+        return;
+      }
+      if (
+        sendMessage(
+          emote
+            ? { type: "emote:throw", item: emote, ...direction() }
+            : { type: "chat:send", kind: "quick", voice: mix.voice, phraseId, ...direction() }
+        )
+      ) {
+        replyId = "";
+        setMobileToolsOpen(false);
+      }
+    };
+    byId("clubSeats").onclick = (e) => {
+      const b = e.target.closest("[data-opponent]");
+      if (b) direct(state.room.game.players[+b.dataset.opponent].id, "道具");
+    };
+    el.onlineSeatLayer.addEventListener("click", (e) => {
+      const seat = e.target.closest(".seat");
+      if (seat && e.target.closest(".avatar"))
+        direct(state.room.game.players[+seat.dataset.seatIndex].id, "道具");
     });
-    [0, 220, 440].forEach((delay, index) => {
-      window.setTimeout(
-        () => playTone(180 + index * 70, 0.1, 0.008, "triangle"),
-        delay
-      );
+  }
+  function seatFor(i) {
+    if (i < 0) return null;
+    const s =
+      i === findSelfGameIndex(state.room.game)
+        ? document.querySelector(".human-hand-card")
+        : document.querySelector('.seat[data-seat-index="' + i + '"]');
+    const r = s?.getBoundingClientRect();
+    if (r?.width && r.bottom > 0 && r.top < innerHeight && r.left < innerWidth && r.right > 0)
+      return s;
+    const compact = byId("clubSeats").querySelector('[data-opponent="' + i + '"]');
+    if (compact?.offsetWidth) return compact;
+    return el.mobileOpponentsToggle.offsetWidth ? el.mobileOpponentsToggle : null;
+  }
+  function point(node) {
+    const r = (
+      node?.querySelector(".avatar") ||
+      node ||
+      el.onlinePotAmount
+    ).getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  }
+  function fx(html, x, y, cls = "") {
+    const n = document.createElement("span");
+    n.className = "club-fx " + cls;
+    n.innerHTML = html;
+    n.style.left = x + "px";
+    n.style.top = y + "px";
+    document.body.appendChild(n);
+    return n;
+  }
+  function runFx(n, frames, duration, easing = "ease-out") {
+    if (!prefsMotion() || !n.animate) {
+      setTimeout(() => n.remove(), 500);
+      return;
+    }
+    const a = n.animate(frames, { duration, easing });
+    a.finished.then(
+      () => n.remove(),
+      () => n.remove()
+    );
+  }
+  // Render public announcements separately from the legacy card and chip effects.
+  function story(title, detail, origin, { color = "#ffd98f", large = false, pointAt } = {}) {
+    if (state.pageHidden) return;
+    if (large) document.querySelectorAll(".story-fx, .v13flare").forEach(node => node.remove());
+    const [x, y] = pointAt || point(origin || el.onlinePotAmount);
+    const label = fx("", x, y, "story-fx" + (large ? " story-major" : ""));
+    label.setAttribute("role", "status");
+    label.style.setProperty("--story-color", color);
+    label.style.left = Math.max(130, Math.min(innerWidth - 130, x)) + "px";
+    label.style.top = Math.max(90, Math.min(innerHeight - 80, y)) + "px";
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const caption = document.createElement("span");
+    caption.textContent = detail;
+    label.append(heading, caption);
+    if (prefsMotion()) {
+      runFx(label, [
+        { opacity: 0, scale: ".78" },
+        { opacity: 1, scale: "1.06", offset: .17 },
+        { opacity: 1, scale: "1", offset: .82 },
+        { opacity: 0, scale: ".98" }
+      ], large ? 1850 : 1300);
+      if (large) {
+        for (const duration of [630, 1080]) {
+          const wave = fx("", x, y, "shock-ring");
+          wave.style.color = color;
+          runFx(wave, [{ transform: "scale(.3)" }, { transform: "scale(3.8)", opacity: 0 }], duration);
+        }
+        el.onlineTableShell.animate([{ boxShadow: "inset 0 0 62px " + color }, { boxShadow: "none" }], 700);
+        hit(124, .48, .12, 0, 0, "game", false, 48);
+      }
+    } else {
+      origin?.classList.add("story-highlight");
+      setTimeout(() => { label.remove(); origin?.classList.remove("story-highlight"); }, 1750);
+    }
+  }
+
+  function playDecisionEffects(previous, next) {
+    const before = previous?.game, game = next.game;
+    if (previous?.code !== next.code || !before || !game || before.handNo !== game.handNo) return;
+    if (game.presentation || game.phase === "complete") return;
+    const secondOpenerReady = game.phase === "bet2" && !game.look && before.phase !== "bet2";
+    requestAnimationFrame(() => {
+      if (state.room?.game?.handNo !== game.handNo || state.room?.code !== next.code) return;
+      for (const p of game.players) {
+        const old = before.players.find(entry => entry.id === p.id);
+        if (!old || !old.blind || p.blind || p.folded) continue;
+        const seat = seatFor(p.seat);
+        const mine = p.id === next.self.id;
+        story("看底牌", mine ? "你已查看底牌" : p.name + " · 闷牌 → 已看", seat, { color: "#8ee7ff" });
+        if (mine && prefsMotion()) {
+          const card = seat?.querySelector(".role-hole .playing-card");
+          card?.animate([
+            { clipPath: "inset(0 79% 77% 0 round 5px)", transform: "rotate(-8deg) scale(.92)" },
+            { clipPath: "inset(0 round 5px)", transform: "none" }
+          ], { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)" });
+          sample("flip", .58);
+        }
+      }
+      if (secondOpenerReady && Number.isInteger(game.secondOpenerIndex) && game.secondOpenerIndex !== game.openerIndex) {
+        const nextSeat = seatFor(game.secondOpenerIndex);
+        const opener = game.players[game.secondOpenerIndex];
+        const actor = game.players[game.actorIndex];
+        story("末轮先手", opener.name + (actor && opener.id !== actor.id ? " · 当前行动 " + actor.name : ""), nextSeat);
+        if (prefsMotion()) {
+          const [x, y] = point(seatFor(game.openerIndex));
+          const [nx, ny] = point(nextSeat);
+          const marker = fx("先", x, y, "story-marker");
+          runFx(marker, [
+            { transform: "translate(0,0) scale(.8)" },
+            { transform: "translate(" + (nx-x) + "px," + (ny-y) + "px) scale(1.16)", offset:.78 },
+            { transform: "translate(" + (nx-x) + "px," + (ny-y) + "px) scale(1.4)", opacity:0 }
+          ], 650);
+        }
+        sample("chips", .42);
+      }
     });
+  }
+
+  function settlementStory(game, room) {
+    const summary = game.summary;
+    if (!summary?.winners?.length) return null;
+    const winner = game.players[summary.winners[0]];
+    const solo = summary.winners.length === 1;
+    const [top, runner] = summary.evaluations;
+    const narrow = solo && top?.evaluation.kind === "sum" && runner?.evaluation.kind === "sum" &&
+      top.evaluation.score - runner.evaluation.score === 1;
+    const returned = summary.winners.map(i => game.players[i]).filter(p =>
+      room.users.some(u => u.id === p.id && u.revivalHandNo === game.handNo));
+    const notices = [];
+    if (solo && winner.blind) notices.push(summary.showdown ? "暗打通吃" : "暗打收池");
+    if (narrow) notices.push("仅胜 1 点");
+    if (returned.length) notices.push("回桌首胜");
+    if (!notices.length) return null;
+    const amounts = summary.awards.filter(a => summary.winners.includes(a.playerIndex))
+      .map(a => a.name + " +" + formatNumber(a.amount)).join("、");
+    const score = narrow ? " · " + top.evaluation.score + " 比 " + runner.evaluation.score : "";
+    const extra = notices.slice(1).join(" · ");
+    const comeback = returned.length && (!solo || winner.id !== returned[0].id)
+      ? " · 回桌首胜 " + returned.map(p => p.name).join("、") : "";
+    return { title: notices[0], detail: amounts + score + (extra ? " · " + extra : "") + comeback, winner };
+  }
+
+  const airTosses = new Map();
+  const seenTosses = new Set();
+  let tossRoom = "";
+  function trackToss(flight) {
+    if (!flight.id) return;
+    airTosses.set(flight.id, flight);
+    const previous = airTosses.get(flight.replyTo);
+    if (!previous || previous.player !== flight.target || previous.target !== flight.player ||
+      previous.end <= flight.start || previous.pending) return;
+    for (let time = flight.start; time < Math.min(flight.end, previous.end); time += 8) {
+      const [x, y] = flight.at(time), [px, py] = previous.at(time);
+      if (Math.hypot(x - px, y - py) > 29) continue;
+      previous.pending = flight.pending = true;
+      setTimeout(() => {
+        if (state.room?.code !== flight.room || state.room?.game?.handNo !== flight.hand ||
+           state.pageHidden || !prefsMotion() ||
+           airTosses.get(previous.id) !== previous || airTosses.get(flight.id) !== flight) return;
+        for (const toss of [previous, flight]) {
+          toss.hit = true;
+          toss.node.remove();
+          airTosses.delete(toss.id);
+        }
+        const at = [(x + px) / 2, (y + py) / 2];
+        story("空中碰撞", userName(previous.player) + " 的" + props[previous.item] +
+          " 撞上 " + userName(flight.player) + " 的" + props[flight.item], null, { pointAt: at });
+        const ring = fx("", at[0], at[1], "shock-ring");
+        runFx(ring, [{ transform: "scale(.15)" }, { transform: "scale(2)", opacity: 0 }], 520);
+        impact(flight.item, (at[0] / innerWidth) * 2 - 1);
+      }, Math.max(0, time - performance.now()));
+      break;
+    }
+  }
+
+  function animateIncomingEmote(m) {
+    const game = state.room?.game,
+      id = m.item;
+    if (!game || state.pageHidden || !Object.hasOwn(props, id)) return;
+    if (tossRoom !== state.room.code) {
+      tossRoom = state.room.code;
+      seenTosses.clear();
+      airTosses.clear();
+    }
+    if (m.id && seenTosses.has(m.id)) return;
+    if (m.id) seenTosses.add(m.id);
+    if (seenTosses.size > 150) seenTosses.delete(seenTosses.values().next().value);
+    const seat = (user) => seatFor(game.players.findIndex((p) => p.id === user));
+    const [x, y] = point(seat(m.userId)),
+      [u, v] = point(seat(m.targetId));
+    const dx = u - x,
+      dy = v - y,
+      d = Math.hypot(dx, dy),
+      pan = (u / innerWidth) * 2 - 1;
+    const ms = prefsMotion() ? Math.min(750, 330 + d * 0.43) : 0;
+    const gentle = ["crown", "flower", "tea", "clap", "beer", "champagne", "money"].includes(id);
+    const spin = gentle ? 8 : id === "brick" ? 75 : id === "fish" ? -215 : 360;
+    let flight;
+    if (ms) {
+      hit(1400, 0.25, 0.09, 0, pan, "prop", true);
+      const n = fx(icon(id), x, y, "toss");
+      const arc = Math.max(0, Math.min(155, d * 0.32, y * 0.7, v * 0.7));
+      const start = performance.now();
+      flight = {
+        id: m.id, replyTo: m.replyTo, player: m.userId, target: m.targetId, item: id,
+        room: state.room.code, hand: game.handNo, node: n, start, end: start + ms,
+        at(time) {
+          const t = (time - start) / ms;
+          return [x + dx * t, y + dy * t - 4 * t * (1-t) * arc];
+        }
+      };
+      trackToss(flight);
+      runFx(
+        n,
+        Array.from({ length: 13 }, (_, i) => {
+          const t = i / 12;
+          return {
+            transform:
+              "translate(" +
+              dx * t +
+              "px," +
+              (dy * t - 4 * t * (1 - t) * arc) +
+              "px) rotate(" +
+              spin * t +
+              "deg) scale(" +
+              (1 + 0.38 * Math.sin(t * Math.PI)) +
+              ")",
+          };
+        }),
+        ms,
+        "linear"
+      );
+    }
+    setTimeout(() => {
+      if (flight && airTosses.get(flight.id) === flight) airTosses.delete(flight.id);
+      if (flight?.hit || state.pageHidden || state.room?.game?.handNo !== game.handNo ||
+        (flight && state.room.code !== flight.room)) return;
+      impact(id, pan);
+      const [a, b] = point(seat(m.targetId));
+      const sticker = ["crown", "clown", "flower", "clap", "beer"].includes(id);
+      const tone =
+        {
+          tomato: "#ff4237",
+          egg: "#ffbf30",
+          tea: "#d38a42",
+          melon: "#ff6668",
+          poop: "#946031",
+          flower: "#ed7390",
+          fish: "#65cdff",
+          money: "#95daac",
+          cucumber: "#ade889",
+          beer: "#fff7c7",
+          brick: "#dc7d57",
+        }[id] || "#ffdc8d";
+      const mark = fx(icon(id), a, id === "crown" ? Math.max(30, b - 22) : b, "toss");
+      runFx(
+        mark,
+        [
+          { transform: "scale(1.4)" },
+          { transform: "scale(.9)", offset: 0.16 },
+          { transform: sticker ? "scale(1)" : "translateY(23px) rotate(-24deg)", opacity: 0 },
+        ],
+        sticker ? 2100 : 650
+      );
+      if (!ms || !prefsMotion()) return;
+      if (["egg", "tomato", "tea", "melon"].includes(id)) {
+        const splash = fx("", a, b, "stain");
+        splash.style.background = tone;
+        runFx(
+          splash,
+          [
+            { transform: "scale(.25)" },
+            { transform: "scale(1)", offset: 0.12 },
+            { transform: "translateY(18px) scaleY(1.3)", opacity: 0 },
+          ],
+          1220
+        );
+      }
+      const avatar = seat(m.targetId)?.querySelector(".avatar");
+      if (!gentle)
+        avatar?.animate(
+          [{ transform: "rotate(-12deg)" }, { transform: "rotate(9deg)" }, { transform: "none" }],
+          240
+        );
+      for (let i = 0; i < 10; i++) {
+        const angle = i * 0.628,
+          r = 26 + Math.random() * 42,
+          dx = Math.cos(angle) * r,
+          dy = Math.sin(angle) * r;
+        const bit = fx(id === "money" ? icon(id) : "", a, b, "droplet");
+        bit.style.background = id === "money" ? "transparent" : tone;
+        if (["egg", "tea", "tomato"].includes(id)) bit.style.height = "14px";
+        if (id === "egg" && i % 2 === 0) {
+          bit.classList.add("shell");
+          bit.style.background = "#ffeac4";
+        }
+        if (id === "melon" && i % 2 === 0) {
+          bit.style.background = "#301924";
+          bit.style.width = "4px";
+        }
+        if (id === "flower") bit.style.borderRadius = "100% 0 100% 0";
+        if (id === "crown" || id === "champagne")
+          bit.style.clipPath =
+            "polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)";
+        if (id === "brick" || id === "money") bit.style.borderRadius = "1px";
+        const rise = ["champagne", "beer", "poop"].includes(id);
+        runFx(
+          bit,
+          [
+            { transform: "scale(.3)" },
+            { transform: "translate(" + dx + "px," + dy + "px)", offset: 0.42 },
+            {
+              transform:
+                "translate(" + dx * 1.2 + "px," + (dy + (rise ? -65 : 52)) + "px) rotate(100deg)",
+              opacity: 0,
+            },
+          ],
+          480 + i * 55
+        );
+      }
+    }, ms);
+  }
+  let chipHistory;
+  function transfer(start, end, count) {
+    if (!prefsMotion() || state.pageHidden) return;
+    const [x, y] = point(start),
+      [u, v] = point(end);
+    for (let j = 0; j < count; j++) {
+      const n = fx('<i class="jeton"></i>', x + j * 3, y - j * 3, "chip-fx");
+      runFx(
+        n,
+        [
+          { transform: "translate(0,0)" },
+          {
+            transform: "translate(" + (u - x) + "px," + (v - y) + "px) rotate(20deg)",
+            opacity: 0.45,
+          },
+        ],
+        355 + j * 60,
+        "cubic-bezier(.3,0,.18,1)"
+      );
+    }
+  }
+  function foldHand() {
+    sample("fold");
+    if (prefsMotion())
+      document
+        .querySelectorAll(".human-hand-card .playing-card")
+        .forEach((n) =>
+          n.animate(
+            [{ opacity: 1 }, { transform: "translateY(-42px) scale(.72)", opacity: 0.1 }],
+            320
+          )
+        );
+  }
+  let pulseKey = "",
+    lastPhase = "",
+    raises = 0,
+    previousAlive = 0,
+    showdownPlayed = false;
+  const litCards = new Set(),
+    levels = new Map();
+  let effectUntil = 0,
+    priority = 0;
+  function flare(text, color, weight = 1, origin = el.onlinePotAmount) {
+    if (
+      !prefsMotion() ||
+      state.pageHidden ||
+      !origin ||
+      (performance.now() < effectUntil && weight < priority)
+    )
+      return;
+    priority = weight;
+    effectUntil = performance.now() + 780;
+    document.querySelectorAll(".v13flare").forEach((n) => n.remove());
+    const [x, y] = point(origin);
+    const label = fx(
+      "",
+      Math.min(innerWidth - 84, Math.max(84, x)),
+      Math.max(52, y - 10),
+      "v13flare"
+    );
+    label.style.setProperty("--light", color);
+    label.textContent = text;
+    if (text.includes("VS")) {
+      const pair = visiblePlayerEntries(state.room.game).filter(
+        (e) => !e.player.eliminated && !e.player.folded
+      );
+      if (pair.length === 2) {
+        label.classList.add("duel");
+        label.innerHTML = pair
+          .map((e) => avatarMarkup(state.room.users.find((u) => u.id === e.player.id)))
+          .join("<b>VS</b>");
+      }
+    } else if (weight === 4) {
+      label.classList.add("inferno");
+      const shade = fx("", 0, 0, "table-shade");
+      runFx(shade, [{ opacity: 0 }, { opacity: 0.65, offset: 0.22 }, { opacity: 0 }], 850);
+    }
+    if (weight >= 2) {
+      for (let i = 0; i < 2; i++) {
+        const wave = fx("", x, y, "shock-ring");
+        wave.style.color = color;
+        runFx(
+          wave,
+          [
+            { opacity: 1, transform: "scale(.25)" },
+            { opacity: 0, transform: "scale(" + (2.2 + weight * 0.29) + ")" },
+          ],
+          480 + i * 320
+        );
+      }
+      if (weight >= 3) sample("allIn", 0.4);
+    }
+    if (text.includes("小王")) {
+      const bolt = fx("", x, y, "frost-bolt");
+      runFx(bolt, [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }, { opacity: 0 }], 440);
+    }
+    runFx(
+      label,
+      [
+        { opacity: 0, transform: "scale(.48)" },
+        { opacity: 1, transform: "scale(1.1)", offset: 0.18 },
+        { opacity: 1, transform: "scale(1)", offset: 0.68 },
+        { opacity: 0, transform: "translateY(-15px)" },
+      ],
+      weight >= 3 ? 1250 : 920
+    );
+    for (let i = 0; i < 10 + weight * 3; i++) {
+      const a = i * 2.4,
+        r = 24 + Math.random() * (32 + weight * 16);
+      const spark = fx("", x, y, "v13spark");
+      spark.style.background = color;
+      runFx(
+        spark,
+        [
+          { transform: "scale(.3)" },
+          {
+            transform:
+              "translate(" +
+              Math.cos(a) * r +
+              "px," +
+              (Math.sin(a) * r - 22) +
+              "px) rotate(" +
+              a +
+              "rad)",
+            opacity: 0,
+          },
+        ],
+        400 + Math.random() * 420
+      );
+    }
+    el.onlineTableShell.animate(
+      [{ boxShadow: "inset 0 0 52px " + color }, { boxShadow: "inset 0 0 0 transparent" }],
+      720
+    );
+    hit(135 + weight * 20, 0.46, 0.1, 0, 0, "game", false, 49);
+  }
+  function actionBurst(m) {
+    if (m.kind === "open") return;
+    if (m.kind === "all") {
+      flare("ALL IN", "#ff6748", 4);
+      return;
+    }
+    raises++;
+    const big = m.amount >= state.room.startingChips * 0.25;
+    flare(
+      big ? "重注压场" : raises === 1 ? "加 注" : "连加 × " + raises,
+      big || raises >= 3 ? "#ff5732" : raises === 2 ? "#ff9546" : "#ffd497",
+      big ? 3 : 2
+    );
+  }
+  function tableEffects(g) {
+    const key = state.room.code + "/" + g.handNo;
+    if (key !== pulseKey) {
+      pulseKey = key;
+      litCards.clear();
+      previousAlive = 0;
+      showdownPlayed = false;
+      raises = 0;
+    }
+    if (lastPhase !== g.phase) {
+      lastPhase = g.phase;
+      raises = 0;
+    }
+    const mine = g.players[findSelfGameIndex(g)];
+    if (mine && !g.presentation && !g.look && g.phase !== "complete") {
+      const key = "look-" + g.phase;
+      if (!litCards.has(key)) {
+        litCards.add(key);
+        const hole = document.querySelector(".human-hand-card .role-hole .playing-card");
+        if (hole && prefsMotion() && (mine.blind || !litCards.has("seen"))) {
+          if (mine.blind) {
+            hole.animate(
+              [
+                { transform: "translateY(-10px)", boxShadow: "0 0 20px #ffe1aa" },
+                { transform: "none" },
+              ],
+              550
+            );
+            sample("chips", 0.38);
+          } else if (g.phase !== "bet2") {
+            hole.animate(
+              [
+                { transform: "perspective(350px) rotateY(90deg)", opacity: 0.1 },
+                { transform: "none", opacity: 1 },
+              ],
+              490
+            );
+            sample("flip", 0.48);
+          }
+        }
+        if (mine.holeCard) litCards.add("seen");
+      }
+    }
+    const alive = visiblePlayerEntries(g).filter(({ player: p }) => !p.folded && !p.eliminated);
+    if (
+      !showdownPlayed &&
+      !g.presentation &&
+      !g.look &&
+      g.phase !== "complete" &&
+      alive.length === 2 &&
+      (previousAlive > 2 || g.phase === "bet2")
+    ) {
+      showdownPlayed = true;
+      flare("巅峰对决  VS", "#ffc46a", 3);
+      for (const { index } of alive)
+        if (prefsMotion())
+          seatFor(index)?.animate([{ boxShadow: "0 0 32px #ffa93d" }, { boxShadow: "none" }], 1200);
+    }
+    previousAlive = alive.length;
+    if (
+      g.presentation?.kind === "draw" &&
+      alive.filter((e) => e.player.allIn).length >= 2 &&
+      !litCards.has("show")
+    ) {
+      litCards.add("show");
+      flare("全下对决", "#ff7356", 4);
+    }
+    for (const { player: p, index: i } of visiblePlayerEntries(g)) {
+      const node = seatFor(i);
+      if (!node) continue;
+      const u = state.room.users.find((u) => u.id === p.id);
+      const level = u?.revivalsUsed || 0;
+      if (level > (levels.get(p.id) ?? level)) {
+        flare("回溯 · " + level + " 转", "#70eeff", 3, node);
+        if (prefsMotion())
+          node
+            .querySelector(".avatar")
+            ?.animate([{ transform: "rotate(-360deg) scale(.1)" }, { transform: "none" }], 930);
+      }
+      levels.set(p.id, level);
+      const choice = g.look?.choices?.[p.seat];
+      const mode = p.folded ? "已弃"
+        : choice ? {pending:"还没决定",blind:"闷牌",see:"已看牌"}[choice]
+        : p.allIn ? "全下"
+        : g.presentation?.kind === "initial" ? ""
+        : p.blind ? "闷牌" : "已看牌";
+      const avatar = node.querySelector(".avatar");
+      if (avatar) {
+        let tag = node.querySelector(".mode-tag");
+        if (!tag) {
+          tag = document.createElement("span");
+          tag.className = "mode-tag";
+          avatar.after(tag);
+        }
+        const caption = (level ? level + "转 " : "") + mode;
+        if (mode === "闷牌") node.dataset.blind = "yes";
+        else delete node.dataset.blind;
+        if (tag.textContent !== caption) {
+          tag.textContent = caption;
+          tag.dataset.mode = mode;
+          if (mode && prefsMotion()) tag.animate(
+            [{opacity:.35,scale:".85"},{opacity:1,scale:"1.11",offset:.55},{opacity:1,scale:"1"}],
+            {duration:420}
+          );
+        }
+      }
+      for (const [role, c] of [
+        ["up", p.upCard],
+        ["draw", p.drawCard],
+      ]) {
+        if (!c || c.kind === "normal") continue;
+        const tone = c.kind === "wild" ? "#cf86ff" : c.rank === "BJ" ? "#ff6247" : "#79ddff";
+        const face = node.querySelector(".role-" + role + " .playing-card");
+        if (face) face.style.setProperty("--rare", tone);
+        const token = i + role;
+        if (!litCards.has(token)) {
+          litCards.add(token);
+          if (g.presentation)
+            flare(
+              c.kind === "wild" ? "✦ 赖子 ✦" : c.rank === "BJ" ? "♛ 大王" : "ϟ 小王",
+              tone,
+              1,
+              node
+            );
+        }
+      }
+    }
+  }
+
+  function updateChips(game) {
+    if (state.activeSocialTab === "chat") paintClub();
+    const key = state.room.code + "-" + game.handNo,
+      amount = Engine.totalPot(game);
+    if (!chipHistory && state.preferences.sound) {
+      const c = ensureAudioContext();
+      if (c)
+        for (const name of ["chips", "deal", "flip", "raise", "shuffle"])
+          clip(c, "/assets/" + name + ".mp3");
+    }
+    const pot = el.onlinePotAmount;
+    for (const b of byId("clubSeats").children)
+      b.classList.toggle("active", +b.dataset.opponent === game.actorIndex);
+    if (
+      chipHistory?.key === key &&
+      chipHistory.amount === amount &&
+      game.phase === chipHistory.phase
+    )
+      return;
+    const stacks = game.players.map((p) => p.handContribution);
+    if (chipHistory?.key === key && game.phase !== "complete") {
+      stacks.forEach((s, i) => {
+        const delta = s - chipHistory.stacks[i];
+        if (!(delta > 0)) return;
+        const seat = seatFor(i),
+          all = game.players[i].allIn;
+        transfer(seat, pot, all ? 6 : delta > 20 ? 3 : 1);
+        sample(
+          all ? "allIn" : delta > 20 ? "raise" : "chips",
+          0.58,
+          (point(seat)[0] / innerWidth) * 2 - 1
+        );
+        if (all && prefsMotion())
+          seat?.animate([{ boxShadow: "0 0 32px #ffbf54" }, { boxShadow: "none" }], 790);
+      });
+    }
+    chipHistory = { key, stacks, amount, phase: game.phase };
+    let pile = byId("clubPile");
+    if (!pile) {
+      pile = document.createElement("span");
+      pile.id = "clubPile";
+      pot.before(pile);
+    }
+    pile.innerHTML = Array.from(
+      { length: Math.min(12, Math.ceil(Math.sqrt(amount) / 2)) },
+      (_, i) =>
+        '<i class="jeton" style="left:' +
+        (i % 3) * 11 +
+        "px;bottom:" +
+        Math.floor(i / 3) * 3 +
+        'px"></i>'
+    ).join("");
+  }
+  function settleClub(game, won) {
+    if (state.pageHidden) return;
+    const triple = game.summary?.evaluations?.some((e) => e.evaluation.kind === "triple");
+    const room = state.room;
+    const result = settlementStory(game, room);
+    requestAnimationFrame(() => {
+      if (state.room?.code !== room.code || state.room?.game?.handNo !== game.handNo) return;
+      if (result) {
+        story(result.title, result.detail, el.onlinePotAmount, { large: true });
+        const seat = seatFor(result.winner.seat);
+        if (result.winner.blind && game.summary.showdown && prefsMotion()) {
+          seat?.querySelector(".role-hole .playing-card")?.animate([
+            { transform: "perspective(330px) rotateY(-95deg)", opacity: 0 },
+            { transform: "perspective(330px) rotateY(0deg)", opacity: 1 }
+          ], { duration: 560, easing: "ease-out" });
+        }
+      }
+      for (const i of game.summary?.winners || []) {
+        const seat = seatFor(i);
+        transfer(el.onlinePotAmount, seat, 5);
+        const [x, y] = point(seat);
+        const gain = game.summary.awards.find((a) => a.playerIndex === i)?.amount;
+        if (gain && prefsMotion())
+          runFx(
+            fx("+" + formatNumber(gain), x, y, "profit"),
+            [{ opacity: 1 }, { transform: "translateY(-44px)", opacity: 0 }],
+            1450
+          );
+        if (prefsMotion())
+          seat?.animate(
+            [{ boxShadow: "0 0 44px #ffc054" }, { boxShadow: "0 0 4px #fac678" }],
+            1500
+          );
+      }
+      if (triple && !result && prefsMotion()) {
+        const [a, b] = point(el.onlinePotAmount);
+        const natural = game.summary.evaluations.some(
+          (e) => e.evaluation.kind === "triple" && e.evaluation.tier === 3
+        );
+        if (natural) {
+          for (const duration of [850, 1480])
+            runFx(
+              fx("", a, b, "shock-ring"),
+              [{ transform: "scale(.3)" }, { transform: "scale(3.2)", opacity: 0 }],
+              duration
+            );
+          [523, 659, 784, 1046].forEach((f, i) => hit(f, 0.48, 0.048, i * 0.09));
+        }
+        runFx(
+          fx(natural ? "天然三皮" : "三 皮", a, b, "triple-seal"),
+          [
+            { transform: "scale(.6)", opacity: 0 },
+            { transform: "scale(1.05)", opacity: 1, offset: 0.23 },
+            { transform: "scale(1)", opacity: 1, offset: 0.77 },
+            { opacity: 0 },
+          ],
+          1750
+        );
+      }
+    });
+    sample("collect");
+    cue(won ? "win" : "loss");
   }
 
   function playResultSoundForGame(game) {
     if (!game || game.phase !== "complete") {
       return;
     }
-    const signature = `${game.handNo}:${game.summary?.key || ""}:${game.summary?.winners?.join(",") || ""}`;
+    const signature = `${state.room.code}:${game.handNo}:${game.summary?.key || ""}:${game.summary?.winners?.join(",") || ""}`;
     if (signature === state.lastResultSignature) {
       return;
     }
     state.lastResultSignature = signature;
     const selfIndex = findSelfGameIndex(game);
     const isWinner = game.summary?.winners?.includes(selfIndex);
-    if (isWinner) {
-      [523, 659, 784, 1046].forEach((frequency, index) => {
-        window.setTimeout(
-          () => playTone(frequency, 0.13, 0.012, "sine"),
-          index * 75
-        );
-      });
-      return;
-    }
-    playTone(310, 0.13, 0.009, "sine");
-    window.setTimeout(() => playTone(233, 0.18, 0.007, "sine"), 80);
-  }
-
-  function playEmoteImpact(item) {
-    if (item === "flower") {
-      [660, 880, 1100].forEach((frequency, index) => {
-        window.setTimeout(
-          () => playTone(frequency, 0.12, 0.009, "sine"),
-          index * 60
-        );
-      });
-      return;
-    }
-    if (item === "egg") {
-      playTone(155, 0.075, 0.028, "square");
-      playNoiseBurst(0.09, 0.018, 850);
-      window.setTimeout(() => playTone(82, 0.11, 0.016, "triangle"), 42);
-      return;
-    }
-    playTone(118, 0.08, 0.022, "sawtooth");
-    playNoiseBurst(0.13, 0.012, 480);
-  }
-
-  function speakQuickPhrase(phraseId, text) {
-    if (
-      state.pageHidden ||
-      !state.preferences.sound ||
-      state.preferences.localChatMuted
-    ) {
-      return;
-    }
-    state.voiceQueue.push({ phraseId, text });
-    if (state.voicePlaying) {
-      return;
-    }
-    const playNext = () => {
-      const next = state.voiceQueue.shift();
-      if (!next) {
-        state.voicePlaying = false;
-        return;
-      }
-      state.voicePlaying = true;
-      const source = QUICK_VOICE_FILES[next.phraseId];
-      if (!source) {
-        speakWithSystemVoice(next.text, playNext);
-        return;
-      }
-      let audio = state.voiceCache.get(next.phraseId);
-      if (!audio) {
-        audio = new Audio(source);
-        audio.preload = "auto";
-        audio.volume = 0.82;
-        state.voiceCache.set(next.phraseId, audio);
-      }
-      let settled = false;
-      const finish = () => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        audio.onended = null;
-        audio.onerror = null;
-        playNext();
-      };
-      audio.onended = finish;
-      audio.onerror = () => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        speakWithSystemVoice(next.text, playNext);
-      };
-      audio.currentTime = 0;
-      audio.play().catch(() => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        speakWithSystemVoice(next.text, playNext);
-      });
-    };
-    playNext();
-  }
-
-  function speakWithSystemVoice(text, done) {
-    if (!("speechSynthesis" in window)) {
-      playChatTone("receive");
-      done();
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "zh-CN";
-    utterance.rate = 1.05;
-    utterance.pitch = 1.08;
-    const chinese = window.speechSynthesis
-      .getVoices()
-      .find((voice) => /^zh|Chinese|中文/i.test(`${voice.lang} ${voice.name}`));
-    if (chinese) {
-      utterance.voice = chinese;
-    }
-    utterance.onend = done;
-    utterance.onerror = () => {
-      playChatTone("receive");
-      done();
-    };
-    try {
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      playChatTone("receive");
-      done();
-    }
+    settleClub(game, isWinner);
   }
 
   function handleIncomingChat(message) {
@@ -1697,20 +2617,22 @@
       return;
     }
     state.lastChatMessageId = message.id || state.lastChatMessageId;
+    if (state.pageHidden) return;
     const isSelf = message.userId === state.room?.self?.id;
     state.pendingChatBubble = {
       userId: message.userId,
       text:
-        message.kind === "emote"
-          ? `${message.item === "egg" ? "🥚" : message.item === "tomato" ? "🍅" : "🌹"} 投掷`
-          : message.text,
-      createdAt: Date.now()
+        (message.targetId ? "→ " + userName(message.targetId) + " " : "") +
+        (message.kind === "emote" ? emoteLabel(message.item) : message.text),
+      createdAt: Date.now(),
     };
     if (message.kind === "quick") {
-      speakQuickPhrase(message.phraseId, message.text);
-    } else {
+      say(message.phraseId, message.voice);
+    } else if (message.kind !== "emote") {
       playChatTone(isSelf ? "send" : "receive");
     }
+    if (!isSelf && message.targetId === state.room?.self.id) offerReply(message);
+    flushChatBubble();
     if (!isSelf && state.activeSocialTab !== "chat") {
       state.unreadChat += 1;
       renderChatUnread();
@@ -1724,127 +2646,80 @@
     const bubble = state.pendingChatBubble;
     state.pendingChatBubble = null;
     const game = state.room?.game;
-    const playerIndex =
-      game?.players.findIndex((player) => player.id === bubble.userId) ?? -1;
+    const playerIndex = game?.players.findIndex((player) => player.id === bubble.userId) ?? -1;
     if (playerIndex < 0) {
       return;
     }
-    const target =
-      document.querySelector(
-        `.seat[data-seat-index="${playerIndex}"]`
-      ) ||
-      (playerIndex === findSelfGameIndex(game)
-        ? document.querySelector(".human-hand-card")
-        : null);
+    const target = seatFor(playerIndex);
     if (!target) {
       return;
     }
     target.querySelector(".seat-chat-bubble")?.remove();
     const node = document.createElement("div");
     node.className = "seat-chat-bubble";
-    node.textContent = bubble.text;
+    node.textContent = userName(bubble.userId) + " · " + bubble.text;
     target.appendChild(node);
+    const r = node.getBoundingClientRect();
+    if (r.left < 5 || r.right > innerWidth - 5)
+      node.style.translate = (r.left < 5 ? 5 - r.left : innerWidth - 5 - r.right) + "px 0";
+    if (r.top < el.onlineTableShell.getBoundingClientRect().top + 4) {
+      node.style.top = "95%";
+      node.style.bottom = "auto";
+    }
     window.setTimeout(() => node.remove(), 3200);
   }
 
-  function animateIncomingEmote(message) {
-    if (!message) {
-      return;
-    }
-    if (!prefsMotion()) {
-      playEmoteImpact(message.item);
-      return;
-    }
-    const game = state.room?.game;
-    if (!game) {
-      return;
-    }
-    const sourceIndex = game.players.findIndex(
-      (player) => player.id === message.userId
-    );
-    const targetIndex = game.players.findIndex(
-      (player) => player.id === message.targetId
-    );
-    if (sourceIndex < 0 || targetIndex < 0) {
-      playEmoteImpact(message.item);
-      return;
-    }
-    const sourceSelfIndex = findSelfGameIndex(game);
-    const source =
-      document.querySelector(`.seat[data-seat-index="${sourceIndex}"]`) ||
-      (sourceIndex === sourceSelfIndex
-        ? document.querySelector(".human-hand-card")
-        : null);
-    const target = document.querySelector(
-      `.seat[data-seat-index="${targetIndex}"]`
-    ) ||
-      (targetIndex === findSelfGameIndex(game)
-        ? document.querySelector(".human-hand-card")
-        : null);
-    if (!source || !target) {
-      playEmoteImpact(message.item);
-      return;
-    }
-    const from = source.getBoundingClientRect();
-    const to = target.getBoundingClientRect();
-    if (!from.width || !to.width) {
-      playEmoteImpact(message.item);
-      return;
-    }
-    const item =
-      message.item === "egg" ? "🥚" : message.item === "tomato" ? "🍅" : "🌹";
-    const node = document.createElement("span");
-    node.className = "flying-emote";
-    node.textContent = item;
-    node.style.left = `${from.left + from.width / 2}px`;
-    node.style.top = `${from.top + from.height / 2}px`;
-    document.body.appendChild(node);
-    const animation = node.animate(
-      [
-        { transform: "translate(0, 0) scale(.8)", opacity: 0.4 },
-        {
-          transform: `translate(${(to.left - from.left) / 2}px, ${
-            Math.min(from.top, to.top) - from.top - 90
-          }px) scale(1.15) rotate(120deg)`,
-          opacity: 1,
-          offset: 0.55
-        },
-        {
-          transform: `translate(${to.left - from.left}px, ${
-            to.top - from.top
-          }px) scale(.65) rotate(260deg)`,
-          opacity: 0.8
-        }
-      ],
-      {
-        duration: prefsMotion() ? 680 : 1,
-        easing: "ease-in"
-      }
-    );
-    animation.finished.finally(() => {
-      node.remove();
-      playEmoteImpact(message.item);
-      if (target) {
-        const baseTransform = target.classList.contains("seat")
-          ? "translate(-50%, -50%)"
-          : "translate(0, 0)";
-        target.animate(
-          [
-            { transform: `${baseTransform} rotate(0)` },
-            { transform: `${baseTransform} rotate(-2deg) translateX(-4px)` },
-            { transform: `${baseTransform} rotate(2deg) translateX(4px)` },
-            { transform: `${baseTransform} rotate(0)` }
-          ],
-          { duration: prefsMotion() ? 260 : 1 }
-        );
-      }
-    });
+  function prefsMotion() {
+    return !performanceLite() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  function prefsMotion() {
+  function faceArt(card) {
+    const label = card.label,
+      suit = card.suitSymbol;
+    const n = Number(label);
+    if (n >= 2 && n <= 10) {
+      const points = [];
+      const rows =
+        n === 2 ? [16, 84] : n <= 5 ? [17, 83] : n <= 8 ? [15, 50, 85] : [12, 37, 63, 88];
+      for (const y of rows) for (const x of n === 2 ? [50] : [33, 67]) points.push([x, y]);
+      if ([5, 9].includes(n)) points.push([50, 50]);
+      if ([7, 8, 10].includes(n)) points.push([50, n === 10 ? 24 : 32]);
+      if ([8, 10].includes(n)) points.push([50, n === 10 ? 76 : 68]);
+      return (
+        '<svg class="pip-art" viewBox="0 0 70 100" aria-hidden="true">' +
+        points
+          .map(
+            ([x, y]) =>
+              '<text x="' +
+              x * 0.7 +
+              '" y="' +
+              (y + 5) +
+              '" transform="rotate(' +
+              (y > 50 ? 180 : 0) +
+              " " +
+              x * 0.7 +
+              " " +
+              y +
+              ')" text-anchor="middle" fill="currentColor" font-size="16">' +
+              suit +
+              "</text>"
+          )
+          .join("") +
+        "</svg>"
+      );
+    }
+    const royal = label !== "A";
+    const crest = royal
+      ? '<path d="M22 27L19 15 29 21 35 11 41 21 51 15 48 27Z" fill="#b58a40"/>'
+      : "";
     return (
-      !performanceLite() &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      '<svg class="pip-art" viewBox="0 0 70 100" aria-hidden="true"><path d="M35 6L63 50 35 94 7 50Z" stroke="#c6a36c" stroke-width=".8" fill="none"/><circle cx="35" cy="50" r="23" fill="none" stroke="#dbc597"/>' +
+      crest +
+      '<text x="35" y="62" text-anchor="middle" font-size="38" fill="currentColor">' +
+      suit +
+      '</text><text x="35" y="81" text-anchor="middle" font-size="11" fill="currentColor">' +
+      label +
+      "</text></svg>"
     );
   }
 
@@ -1862,12 +2737,11 @@
       card.kind !== "normal" ? "is-special" : "",
       card.kind === "wild" ? "is-wild" : "",
       opts.humanCard ? "is-human-card" : "",
-      opts.publicCard ? "is-public-card" : ""
+      opts.publicCard ? "is-public-card" : "",
     ]
       .filter(Boolean)
       .join(" ");
-    const aria =
-      card.kind === "normal" ? `${card.suitName}${card.label}` : card.label;
+    const aria = card.kind === "normal" ? `${card.suitName}${card.label}` : card.label;
     if (card.kind !== "normal") {
       const art =
         card.kind === "wild"
@@ -1886,7 +2760,7 @@
     return `
       <div class="${classes}" aria-label="${escapeHtml(aria)}">
         <span class="card-corner"><span>${escapeHtml(card.label)}</span><span>${card.suitSymbol}</span></span>
-        <span class="card-suit-large">${card.suitSymbol}</span>
+        ${opts.humanCard ? faceArt(card) : '<span class="card-suit-large">' + card.suitSymbol + "</span>"}
         <span class="card-corner bottom"><span>${escapeHtml(card.label)}</span><span>${card.suitSymbol}</span></span>
       </div>
     `;
@@ -1902,16 +2776,14 @@
         ${cardMarkup(card, {
           hidden: opts.hidden,
           publicCard,
-          label: role === "draw" ? "待摸牌" : "空牌位"
+          label: role === "draw" ? "待摸牌" : "空牌位",
         })}
       </div>
     `;
   }
 
   function findSelfGameIndex(game) {
-    return game.players.findIndex(
-      (player) => state.room?.self && player.id === state.room.self.id
-    );
+    return game.players.findIndex((player) => state.room?.self && player.id === state.room.self.id);
   }
 
   function visiblePlayerEntries(game) {
@@ -1954,13 +2826,11 @@
 
   function seatDynamicState(player, index) {
     const isCurrent =
-      ["bet1", "bet2"].includes(state.room.game.phase) &&
-      state.room.game.actorIndex === index;
+      ["bet1", "bet2"].includes(state.room.game.phase) && state.room.game.actorIndex === index;
     const rosterUser = state.room.users.find((entry) => entry.id === player.id);
     const connected = rosterUser ? rosterUser.connected : false;
     const isWinner = Boolean(
-      state.room.game.summary &&
-      state.room.game.summary.winners.includes(index)
+      state.room.game.summary && state.room.game.summary.winners.includes(index)
     );
     const status = playerStatus(player);
     const classes = [
@@ -1970,7 +2840,7 @@
       player.folded ? "is-folded" : "",
       player.eliminated ? "is-eliminated" : "",
       !connected ? "is-offline" : "",
-      isWinner ? "is-winner" : ""
+      isWinner ? "is-winner" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -1978,7 +2848,7 @@
     const cards = [
       miniCardSlot(player.holeCard, "hole", { hidden: hiddenHole }),
       miniCardSlot(player.upCard, "up"),
-      miniCardSlot(player.drawCard, "draw")
+      miniCardSlot(player.drawCard, "draw"),
     ].join("");
     const dealer =
       state.room.game.dealerIndex === index
@@ -2005,7 +2875,7 @@
             ? `本轮 +${formatNumber(player.roundContribution)}`
             : `本手 ${formatNumber(player.handContribution)}`
         }</span>
-      `
+      `,
     };
   }
 
@@ -2013,6 +2883,8 @@
     return [
       index,
       player.id,
+      player.blind,
+      player.hasHiddenHole,
       dynamic.status,
       dynamic.connected ? 1 : 0,
       dynamic.stack,
@@ -2022,7 +2894,7 @@
       player.drawCard?.id || "",
       player.roundContribution,
       player.handContribution,
-      dynamic.classes
+      dynamic.classes,
     ].join("|");
   }
 
@@ -2040,7 +2912,7 @@
       >
         <div class="seat-badge-row">${dynamic.badges}</div>
         <div class="seat-topline">
-          ${avatarMarkup(dynamic.avatarUrl)}
+          <span class="seat-look-anchor">${avatarMarkup(dynamic.avatarUrl)}</span>
           <div class="seat-identity">
             <strong>${escapeHtml(player.name)}</strong>
             <span>${dynamic.connected ? "在线" : "离线"} · 座位 ${index + 1}</span>
@@ -2062,8 +2934,9 @@
       <div class="hero-card-slot role-${role} ${publicCard ? "is-face-up" : ""}">
         ${cardMarkup(card, {
           humanCard: true,
+          hidden: role === "hole" && !card && caption !== "等待发牌",
           publicCard,
-          label: role === "draw" ? "等待摸牌" : "空牌位"
+          label: role === "draw" ? "等待摸牌" : "空牌位",
         })}
         <div class="hero-card-label">
           <strong>${escapeHtml(title)}</strong>
@@ -2082,26 +2955,24 @@
       state.room.game.dealerIndex === player.seat
         ? '<span class="hero-badge dealer">庄</span>'
         : "";
-    const turn = isCurrent
-      ? '<span class="hero-badge turn">你的回合</span>'
-      : "";
+    const turn = isCurrent ? '<span class="hero-badge turn">你的回合</span>' : "";
     const classes = [
       "human-hand-card",
       isCurrent ? "is-current" : "",
       player.folded ? "is-folded" : "",
-      player.eliminated ? "is-eliminated" : ""
+      player.eliminated ? "is-eliminated" : "",
     ]
       .filter(Boolean)
       .join(" ");
     const cards = [
-      heroCardSlot(player.holeCard, "hole", "底牌", "仅你可见"),
-      heroCardSlot(player.upCard, "up", "明牌", "桌面公开"),
       heroCardSlot(
-        player.drawCard,
-        "draw",
-        "摸牌",
-        player.drawCard ? "桌面公开" : "第一轮后"
-      )
+        player.holeCard,
+        "hole",
+        "底牌",
+        player.holeCard ? "仅你可见" : player.hasHiddenHole ? "暗牌" : "等待发牌"
+      ),
+      heroCardSlot(player.upCard, "up", "明牌", "桌面公开"),
+      heroCardSlot(player.drawCard, "draw", "摸牌", player.drawCard ? "桌面公开" : "第一轮后"),
     ].join("");
     return {
       classes,
@@ -2116,7 +2987,7 @@
             ? `本轮投入 ${formatNumber(player.roundContribution)}`
             : `本手投入 ${formatNumber(player.handContribution)}`
         }</span>
-      `
+      `,
     };
   }
 
@@ -2124,6 +2995,8 @@
     return [
       player.id,
       player.name,
+      player.blind,
+      player.hasHiddenHole,
       dynamic.status,
       dynamic.stack,
       player.holeCard?.id || "",
@@ -2131,19 +3004,18 @@
       player.drawCard?.id || "",
       player.roundContribution,
       player.handContribution,
-      dynamic.classes
+      dynamic.classes,
     ].join("|");
   }
 
   function humanHandMarkup(player) {
     const dynamic = humanHandDynamicState(player);
     const avatarUrl =
-      state.room.users.find((user) => user.id === player.id)?.avatarUrl ||
-      "preset:jester";
+      state.room.users.find((user) => user.id === player.id)?.avatarUrl || "preset:jester";
     return `
       <article class="${dynamic.classes}" data-seat-index="${player.seat}">
         <div class="human-hand-identity">
-          ${avatarMarkup(avatarUrl, "human-avatar")}
+          <span class="seat-look-anchor">${avatarMarkup(avatarUrl, "human-avatar")}</span>
           <div>
             <strong>${escapeHtml(player.name)} 的手牌</strong>
             <span>${player.eliminated ? "筹码耗尽，已退出座位" : "底牌仅你可见"}</span>
@@ -2166,14 +3038,12 @@
     const opponents = ordered.filter((entry) => entry.index !== selfIndex);
     const rosterSignature = opponents
       .map((entry) => {
-        const user = state.room.users.find(
-          (candidate) => candidate.id === entry.player.id
-        );
+        const user = state.room.users.find((candidate) => candidate.id === entry.player.id);
         return [
           entry.index,
           entry.player.id,
           entry.player.name,
-          user?.avatarUrl || "preset:jester"
+          user?.avatarUrl || "preset:jester",
         ].join(":");
       })
       .join("|");
@@ -2182,35 +3052,41 @@
       el.onlineSeatLayer.children.length !== opponents.length
     ) {
       el.onlineSeatLayer.innerHTML = opponents
-        .map((entry, ordinal) =>
-          seatMarkup(entry.player, entry.index, ordinal, opponents.length)
-        )
+        .map((entry, ordinal) => seatMarkup(entry.player, entry.index, ordinal, opponents.length))
+        .join("");
+      byId("clubSeats").innerHTML = opponents
+        .map(({ player, index }) => {
+          const user = state.room.users.find((u) => u.id === player.id);
+          return (
+            '<button type="button" data-opponent="' +
+            index +
+            '" title="与' +
+            escapeHtml(player.name) +
+            '互动">' +
+            avatarMarkup(user) +
+            "<small>" +
+            escapeHtml(player.name) +
+            "</small></button>"
+          );
+        })
         .join("");
       state.lastSeatRosterSignature = rosterSignature;
       state.seatDynamicSignatures.clear();
     } else {
       opponents.forEach((entry) => {
-        const article = el.onlineSeatLayer.querySelector(
-          `[data-seat-index="${entry.index}"]`
-        );
+        const article = el.onlineSeatLayer.querySelector(`[data-seat-index="${entry.index}"]`);
         if (!article) {
           return;
         }
         const dynamic = seatDynamicState(entry.player, entry.index);
-        const signature = seatDynamicSignature(
-          entry.player,
-          entry.index,
-          dynamic
-        );
+        const signature = seatDynamicSignature(entry.player, entry.index, dynamic);
         if (state.seatDynamicSignatures.get(entry.index) === signature) {
           return;
         }
         article.className = dynamic.classes;
         article.setAttribute(
           "aria-label",
-          `${entry.player.name}，${formatNumber(
-            entry.player.stack
-          )} 筹码，${dynamic.status}`
+          `${entry.player.name}，${formatNumber(entry.player.stack)} 筹码，${dynamic.status}`
         );
         const badgeRow = article.querySelector(".seat-badge-row");
         const cardRow = article.querySelector(".seat-cards");
@@ -2230,9 +3106,7 @@
           stack.textContent = dynamic.stack;
         }
         if (presence) {
-          presence.textContent = `${
-            dynamic.connected ? "在线" : "离线"
-          } · 座位 ${entry.index + 1}`;
+          presence.textContent = `${dynamic.connected ? "在线" : "离线"} · 座位 ${entry.index + 1}`;
         }
         state.seatDynamicSignatures.set(entry.index, signature);
       });
@@ -2241,7 +3115,7 @@
       ? [
           self.id,
           self.name,
-          state.room.users.find((user) => user.id === self.id)?.avatarUrl || ""
+          state.room.users.find((user) => user.id === self.id)?.avatarUrl || "",
         ].join(":")
       : "";
     if (
@@ -2259,9 +3133,7 @@
         const cardRow = article.querySelector(".hero-hand-cards");
         const stateRow = article.querySelector(".human-hand-state");
         const stack = article.querySelector(".human-stack strong");
-        const handNote = article.querySelector(
-          ".human-hand-identity > div:nth-child(2) span"
-        );
+        const handNote = article.querySelector(".human-hand-identity > div:nth-child(2) span");
         if (cardRow) {
           cardRow.innerHTML = dynamic.cards;
         }
@@ -2276,17 +3148,18 @@
             ? "筹码耗尽，已退出座位"
             : self.folded
               ? "本手已弃牌"
-              : "底牌仅你可见";
+              : self.blind
+                ? "暗打 · 未看牌"
+                : self.holeCard
+                  ? "底牌仅你可见"
+                  : "底牌未翻开";
         }
         article.dataset.dynamicSignature = signature;
       }
     }
     el.onlineHumanHandZone.hidden = !self;
     el.spectatorNotice.hidden = Boolean(self);
-    el.onlineTableShell.classList.toggle(
-      "is-large-table",
-      opponents.length >= 7
-    );
+    el.onlineTableShell.classList.toggle("is-large-table", opponents.length >= 7);
     const foldedCount = opponents.filter((entry) => entry.player.folded).length;
     const actor =
       game.actorIndex === null || game.actorIndex === undefined
@@ -2326,19 +3199,12 @@
   }
 
   function syncMobileDrawers() {
-    const opponentOpen =
-      state.opponentDrawerOpen && Boolean(state.room?.game);
+    const opponentOpen = state.opponentDrawerOpen && Boolean(state.room?.game);
     const toolsOpen = state.mobileToolsOpen && Boolean(state.room?.game);
     el.onlineTableShell.classList.toggle("opponents-open", opponentOpen);
     el.onlineActionDock.classList.toggle("mobile-tools-open", toolsOpen);
-    document.body.classList.toggle(
-      "mobile-drawer-open",
-      opponentOpen || toolsOpen
-    );
-    el.mobileOpponentsToggle.setAttribute(
-      "aria-expanded",
-      String(opponentOpen)
-    );
+    document.body.classList.toggle("mobile-drawer-open", opponentOpen || toolsOpen);
+    el.mobileOpponentsToggle.setAttribute("aria-expanded", String(opponentOpen));
     el.mobileToolsButton.setAttribute("aria-expanded", String(toolsOpen));
     el.mobileOpponentsBackdrop.hidden = !opponentOpen;
     el.mobileOpponentCloseButton.hidden = !opponentOpen;
@@ -2352,14 +3218,12 @@
       return;
     }
     const key = `${game.handNo}:${presentation.kind}`;
-    if (
-      state.lastPresentationKey === key &&
-      state.lastPresentationSequence === last.sequence
-    ) {
+    if (state.lastPresentationKey === key && state.lastPresentationSequence === last.sequence) {
       return;
     }
     state.lastPresentationKey = key;
     state.lastPresentationSequence = last.sequence;
+    playDealSound();
     if (!prefsMotion()) {
       return;
     }
@@ -2396,73 +3260,65 @@
             deltaY * 0.52 - 42
           }px) rotate(5deg) scale(1.04)`,
           opacity: 1,
-          offset: 0.55
+          offset: 0.55,
         },
         {
           transform: `translate(${deltaX}px, ${deltaY}px) rotate(0) scale(1)`,
-          opacity: 1
-        }
+          opacity: 1,
+        },
       ],
       { duration: 360, easing: "cubic-bezier(.22,.72,.25,1)" }
     );
-    playDealSound(last.slot);
+
     animation.finished
       .catch(() => {})
       .finally(() => {
         clone.remove();
         target.style.visibility = "";
         target.classList.add("card-flip-in");
+        if (last.slot !== "hole") sample("flip", 0.35);
       });
   }
 
   function renderGameCenter(game) {
-    const actor =
-      game.actorIndex !== null ? game.players[game.actorIndex] : null;
+    const actor = game.actorIndex !== null ? game.players[game.actorIndex] : null;
     el.headerRoomCode.textContent = state.room.code;
-    el.onlinePhaseText.textContent = state.room.status === "revival"
-      ? "回溯复活选择"
+    el.onlinePhaseText.textContent = game.look
+      ? "全桌选择中"
       : game.tableOver
-      ? "本局结束"
-      : game.presentation?.kind === "initial"
-        ? game.presentation.stage === "hole" &&
-          game.presentation.sequence === 0 &&
-          game.reshuffledThisHand
-          ? "正在重新洗牌"
-          : game.presentation.stage === "hole"
-          ? "正在发暗牌"
-          : game.presentation.stage === "up"
-            ? "正在发明牌"
-            : "正在确定先手"
-        : game.presentation?.kind === "draw"
-          ? game.presentation.stage === "reshuffle"
-            ? "第一轮加注 · 重新洗牌"
-            : game.presentation.stage === "discard"
-              ? "正在暗弃一张牌"
-              : game.presentation.stage === "opening2"
-                ? `第三张牌先手：${
-                    game.players[game.secondOpenerIndex]?.name || "等待确定"
-                  }`
-                : "正在依次摸牌"
-      : game.phase === "bet1"
-        ? "第一轮下注"
-        : game.phase === "bet2"
-          ? "第二轮下注"
-          : game.phase === "complete"
-            ? "本手结算"
-            : "等待开局";
-    el.onlinePhaseDot.classList.toggle(
-      "is-complete",
-      game.phase === "complete"
-    );
+        ? "本局结束"
+        : game.presentation?.kind === "initial"
+          ? game.presentation.stage === "hole" &&
+            game.presentation.sequence === 0 &&
+            game.reshuffledThisHand
+            ? "正在重新洗牌"
+            : game.presentation.stage === "hole"
+              ? "正在发暗牌"
+              : game.presentation.stage === "up"
+                ? "正在发明牌"
+                : "正在确定先手"
+          : game.presentation?.kind === "draw"
+            ? game.presentation.stage === "reshuffle"
+              ? "第一轮加注 · 重新洗牌"
+              : game.presentation.stage === "discard"
+                ? "正在暗弃一张牌"
+                : game.presentation.stage === "opening2"
+                  ? `第三张牌先手：${game.players[game.secondOpenerIndex]?.name || "等待确定"}`
+                  : "正在依次摸牌"
+            : game.phase === "bet1"
+              ? "第一轮下注"
+              : game.phase === "bet2"
+                ? "第二轮下注"
+                : game.phase === "complete"
+                  ? "本手结算"
+                  : "等待开局";
+    el.onlinePhaseDot.classList.toggle("is-complete", game.phase === "complete");
+    updateChips(game);
     el.onlinePotAmount.textContent = formatNumber(Engine.totalPot(game));
     el.onlineDeckCount.textContent = `${game.deckCount ?? 0} 张`;
-    el.onlineDiscardPile.classList.toggle(
-      "has-card",
-      Boolean(game.discardCard || game.hasDiscard)
-    );
-    if (state.room.status === "revival") {
-      el.onlineTableHint.textContent =
-        "下一手开始前，回溯候选正在选择是否复活。";
+    el.onlineDiscardPile.classList.toggle("has-card", Boolean(game.discardCard || game.hasDiscard));
+    if (game.look) {
+      el.onlineTableHint.textContent = "等所有玩家决定后开始下注";
     } else if (game.tableOver) {
       el.onlineTableHint.textContent = game.tableOver.reason;
     } else if (game.presentation) {
@@ -2482,9 +3338,7 @@
       el.onlineTableHint.textContent = game.summary?.reason || "本手结束";
     } else if (actor) {
       el.onlineTableHint.textContent =
-        actor.id === state.room.self.id
-          ? "轮到你行动。"
-          : `等待 ${actor.name} 行动。`;
+        actor.id === state.room.self.id ? "轮到你行动。" : `等待 ${actor.name} 行动。`;
     } else {
       el.onlineTableHint.textContent = "牌局同步中。";
     }
@@ -2514,7 +3368,7 @@
     if (!state.room?.game || state.pendingAction) {
       return;
     }
-    playActionSound(action.type);
+    if (action.type === "fold") foldHand();
     const requestId =
       typeof crypto.randomUUID === "function"
         ? crypto.randomUUID()
@@ -2524,7 +3378,7 @@
         type: "action",
         handNo: state.room.game.handNo,
         requestId,
-        action
+        action,
       })
     ) {
       state.pendingAction = true;
@@ -2545,9 +3399,10 @@
       sendMessage({
         type: "early-fold",
         handNo: game.handNo,
-        requestId
+        requestId,
       })
     ) {
+      foldHand();
       state.pendingAction = true;
       renderActionControls();
     }
@@ -2580,8 +3435,7 @@
       el.onlineTurnAlertText.textContent =
         game.phase === "bet1" ? "第一轮，请选择操作" : "第二轮，请选择操作";
       document.title = "● 轮到你 · 三皮牌局";
-      playTone(540, 0.11, 0.022, "triangle");
-      window.setTimeout(() => playTone(720, 0.15, 0.016, "triangle"), 90);
+      cue("turn");
       if ("vibrate" in navigator && state.preferences.sound) {
         navigator.vibrate([120, 70, 120]);
       }
@@ -2611,34 +3465,49 @@
       selfIndex >= 0 &&
       Engine.getEarlyFoldEligibility(game, selfIndex);
     el.onlineBettingControls.hidden = !isMyTurn;
+    el.turnReveal.hidden = !(isMyTurn && self.blind && game.currentBet > 0 && !game.look && !game.presentation);
+    el.turnReveal.disabled = state.pendingAction;
     el.onlineWaitingControls.hidden = true;
     el.onlineResultPanel.hidden = game.phase !== "complete";
     el.onlineEarlyFoldButton.hidden = !canEarlyFold;
+    el.onlineTurnPanel.hidden = !!game.look;
+    if (
+      isMyTurn &&
+      !el.onlineBettingControls.hidden &&
+      game.handNo + "-" + game.phase !== el.onlineActionDock.dataset.round
+    ) {
+      el.onlineActionDock.dataset.round = game.handNo + "-" + game.phase;
+      el.onlineActionDock.scrollTop = 0;
+    }
+    if (game.look) {
+      el.onlineEarlyFoldButton.hidden = true;
+      el.hostSkipButton.hidden = true;
+      return;
+    }
     if (isMyTurn) {
       const legal = Engine.getLegalActions(game, selfIndex);
-      const need = Math.max(0, game.currentBet - self.roundContribution);
+      const need = Math.max(
+        0,
+        Engine.cashTargetFor(self, game.currentBet) - self.roundContribution
+      );
       const pot = Engine.totalPot(game);
-      const callAmount = legal.call ? legal.call.amount : need;
+      const callAmount = Math.min(self.stack, legal.call ? legal.call.amount : need);
       el.onlineCallNeed.textContent = formatNumber(callAmount);
-      el.onlineCurrentBet.textContent = formatNumber(game.currentBet);
+      el.onlineCurrentBet.textContent = formatNumber(
+        Engine.cashTargetFor(self, game.currentBet)
+      );
       el.onlinePotOdds.textContent =
-        callAmount > 0
-          ? `${Math.round((callAmount / (pot + callAmount)) * 100)}%`
-          : "—";
+        callAmount > 0 ? `${Math.round((callAmount / (pot + callAmount)) * 100)}%` : "—";
       el.onlineFoldButton.hidden = !legal.fold;
       el.onlineFoldButton.disabled = state.pendingAction;
       el.onlineCallButton.hidden = !legal.call;
       if (legal.call) {
-        el.onlineCallButton.textContent = `${legal.call.label} ${formatNumber(
-          legal.call.amount
-        )}`;
+        el.onlineCallButton.textContent = `${legal.call.label} ${formatNumber(legal.call.amount)}`;
         el.onlineCallButton.disabled = state.pendingAction;
       }
       el.onlineAllInButton.hidden = !legal.allIn;
       if (legal.allIn) {
-        el.onlineAllInButton.textContent = `全下 ${formatNumber(
-          legal.allIn.amount
-        )}`;
+        el.onlineAllInButton.textContent = `全下 ${formatNumber(legal.allIn.amount)}`;
         el.onlineAllInButton.disabled = state.pendingAction;
       }
       el.onlineRaiseControl.hidden = !legal.raise;
@@ -2665,9 +3534,12 @@
       }
       el.onlineTurnEyebrow.textContent =
         game.phase === "bet1" ? "第一轮 · 轮到你" : "第二轮 · 轮到你";
-      el.onlineTurnTitle.textContent = "选择你的行动";
-      el.onlineTurnDescription.textContent =
-        "服务器会验证金额和行动顺序，其他玩家的底牌不会下发到你的浏览器。";
+      el.onlineTurnTitle.textContent = self.blind ? "闷牌 · 实付半注" : "已看 · 选择行动";
+      el.onlineTurnDescription.textContent = self.blind
+        ? "显示本人实付金额，下注 20 等同已看 40。"
+        : self.blindCredit
+          ? "本轮保留闷牌的双倍额度，多计 " + formatNumber(self.blindCredit) + "。之后实付按原价。"
+          : "已看按桌面标准支付。全下后仍可赢得全部底池。";
       el.hostSkipButton.hidden = true;
       el.onlineEarlyFoldButton.hidden = true;
       return;
@@ -2680,8 +3552,7 @@
         game.presentation.kind === "initial" ? "正在发牌" : "正在依次摸牌";
       el.onlineTurnDescription.textContent = "动画完成后才会开放下注操作。";
       el.onlineWaitingTitle.textContent = "请稍候";
-      el.onlineWaitingDescription.textContent =
-        "所有玩家会看到同一套发牌顺序。";
+      el.onlineWaitingDescription.textContent = "所有玩家会看到同一套发牌顺序。";
       el.hostSkipButton.hidden = true;
       el.onlineEarlyFoldButton.hidden = true;
       return;
@@ -2689,9 +3560,7 @@
 
     if (game.phase === "complete") {
       el.onlineTurnEyebrow.textContent = game.tableOver ? "本桌结束" : "本手结算";
-      el.onlineTurnTitle.textContent = game.tableOver
-        ? game.tableOver.reason
-        : "等待下一手";
+      el.onlineTurnTitle.textContent = game.tableOver ? game.tableOver.reason : "等待下一手";
       el.onlineTurnDescription.textContent = game.tableOver
         ? "房主可以重新开一局。"
         : "结算结束后会自动开始下一手，房主可以暂停或立即开始。";
@@ -2699,24 +3568,19 @@
     }
 
     el.onlineWaitingControls.hidden = false;
-    const actor =
-      game.actorIndex !== null ? game.players[game.actorIndex] : null;
+    const actor = game.actorIndex !== null ? game.players[game.actorIndex] : null;
     el.onlineTurnEyebrow.textContent = self
       ? game.phase === "bet2"
         ? "第二轮下注"
         : "第一轮下注"
       : "旁观模式";
-    el.onlineTurnTitle.textContent = actor
-      ? `等待 ${actor.name} 行动`
-      : "等待牌局继续";
+    el.onlineTurnTitle.textContent = actor ? `等待 ${actor.name} 行动` : "等待牌局继续";
     el.onlineTurnDescription.textContent = self?.folded
       ? "你已弃牌，本手结束后可以等待下一手。"
       : self?.eliminated
         ? "筹码耗尽，下一手将作为旁观者。"
         : "联机状态会自动同步。";
-    el.onlineWaitingTitle.textContent = actor
-      ? `${actor.name} 正在决策`
-      : "等待房主";
+    el.onlineWaitingTitle.textContent = actor ? `${actor.name} 正在决策` : "等待房主";
     el.onlineWaitingDescription.textContent = actor
       ? "断线玩家不会自动弃牌，房主可以手动跳过。"
       : "请等待牌局开始。";
@@ -2727,43 +3591,37 @@
     );
   }
 
-  function renderRevival(room) {
-    const info = room?.revival;
-    const active = Boolean(info?.active);
-    el.revivalPanel.hidden = !active || !info.selfEligible;
-    if (el.revivalPanel.hidden) {
-      return;
-    }
-    const remaining = Math.max(
-      0,
-      Math.ceil((Number(info.deadline) - Date.now()) / 1000)
-    );
-    el.revivalCountdown.textContent = `${remaining}s`;
-    el.revivalTitle.textContent = `成为 ${info.stage} 转回溯者？`;
-    el.revivalDescription.textContent = info.final
-      ? `接受后恢复 ${formatNumber(
-          info.startingChips
-        )} 筹码并回到原座。这是最终选择；若无人接受，本桌将结束。`
-      : `接受后恢复 ${formatNumber(
-          info.startingChips
-        )} 筹码并从下一手回到原座；选择旁观后，下一手前会再次询问。`;
-    const decided = info.decision === "accepted" || info.decision === "deferred";
-    el.revivalActions.hidden = decided;
-    el.revivalAcceptButton.disabled = decided || remaining <= 0;
-    el.revivalDeferButton.disabled = decided || remaining <= 0;
-    el.revivalDecisionNotice.hidden = !decided;
-    if (decided) {
-      el.revivalDecisionNotice.textContent =
-        info.decision === "accepted"
-          ? `已选择成为 ${info.stage} 转回溯者，等待下一手发牌。`
-          : "已选择本手旁观，下一手开始前会再次询问。";
+  function renderLook(room) {
+    const l = room.game?.look;
+    el.lookPanel.hidden = !l;
+    if (!l) return;
+    const waiting = !l.eligible || l.choice;
+    const choices = Object.values(l.choices);
+    el.lookClock.textContent = choices.filter(choice => choice !== "pending").length + " / " + choices.length;
+    el.lookTitle.textContent = waiting
+      ? l.choice === "blind" ? "已选闷牌" : l.choice ? "已看牌" : "等待其他玩家"
+      : "开局 · 要看底牌吗？";
+    el.lookBlind.hidden = !l.canBlind;
+    el.lookNote.textContent = waiting
+      ? "全桌选完后开始下注。"
+      : l.canBlind ? "闷牌实付 20 等同已看 40。选好后，等其他玩家就绪。"
+        : "本桌下注上限不足两倍底注，请选择看牌。";
+    el.lookActions.hidden = !!waiting;
+    if (
+      l.eligible &&
+      !waiting &&
+      el.lookPanel.dataset.key !== room.code + room.game.handNo + l.phase
+    ) {
+      el.lookPanel.dataset.key = room.code + room.game.handNo + l.phase;
+      el.onlineActionDock.scrollTop = 0;
+      setMobileToolsOpen(false);
+      setOpponentDrawerOpen(false);
+      cue("turn");
     }
   }
 
   function updateOnlineRaiseDisplay() {
-    el.onlineRaiseValue.textContent = formatNumber(
-      Number(el.onlineRaiseSlider.value)
-    );
+    el.onlineRaiseValue.textContent = formatNumber(Number(el.onlineRaiseSlider.value));
     if (document.activeElement !== el.onlineRaiseInput) {
       el.onlineRaiseInput.value = el.onlineRaiseSlider.value;
     }
@@ -2781,20 +3639,21 @@
     }
     const self = game.players[selfIndex];
     const pot = Engine.totalPot(game);
-    const need = Math.max(0, game.currentBet - self.roundContribution);
+    const need = Math.max(
+      0,
+      Engine.cashTargetFor(self, game.currentBet) - self.roundContribution
+    );
     const step = legal.raise.step;
     let target = legal.raise.min;
     if (kind === "half") {
-      target = game.currentBet + (pot + need) * 0.5;
+      target = Engine.cashTargetFor(self, game.currentBet) + (pot + need) * 0.5;
     } else if (kind === "pot") {
-      target = game.currentBet + pot + need;
+      target = Engine.cashTargetFor(self, game.currentBet) + pot + need;
     } else if (kind === "max") {
       target = legal.raise.max;
     }
     target = Math.round(target / step) * step;
-    el.onlineRaiseSlider.value = String(
-      clamp(target, legal.raise.min, legal.raise.max)
-    );
+    el.onlineRaiseSlider.value = String(clamp(target, legal.raise.min, legal.raise.max));
     updateOnlineRaiseDisplay();
   }
 
@@ -2805,8 +3664,7 @@
     const step = Math.max(1, Number(slider.step) || 1);
     const raw = Number(el.onlineRaiseInput.value);
     const safe = Number.isFinite(raw) ? raw : min;
-    const rounded =
-      Math.round(clamp(safe, min, max) / step) * step;
+    const rounded = Math.round(clamp(safe, min, max) / step) * step;
     slider.value = String(clamp(rounded, min, max));
     el.onlineRaiseInput.value = slider.value;
     updateOnlineRaiseDisplay();
@@ -2826,12 +3684,10 @@
       el.onlineResultTitle.textContent = "你赢下了整桌";
     } else if (selfPlayer?.eliminated) {
       el.onlineResultTitle.textContent = selfUser?.rewindEligible
-        ? `${selfUser.rewindStage}转回溯候选，可在下一手开始前选择复活`
+        ? `${selfUser.rewindStage}转回溯者 · 下一手自动复活`
         : "筹码耗尽，已退出座位";
     } else if (selfAward && summary.tiedShowdown) {
-      el.onlineResultTitle.textContent = `平局分池，你获得 ${formatNumber(
-        selfAward.amount
-      )} 筹码`;
+      el.onlineResultTitle.textContent = `平局分池，你获得 ${formatNumber(selfAward.amount)} 筹码`;
     } else if (selfAward) {
       el.onlineResultTitle.textContent = `你赢得 ${formatNumber(selfAward.amount)} 筹码`;
     } else if (summary.tiedShowdown) {
@@ -2866,43 +3722,31 @@
         )}</span><span>无需开牌</span></div>`;
     const pots = summary.settlements
       .map((pot) => {
-        const names = pot.winners
-          .map((index) => game.players[index].name)
-          .join("、");
-        return `<div class="result-detail-line"><span>${
-          pot.index === 0 ? "主池" : `边池 ${pot.index}`
-        } · ${
-          pot.tiedShowdown
-            ? "并列最大，平均分池"
-            : escapeHtml(names)
-        }</span><span>${formatNumber(
-          pot.amount
-        )}</span></div>`;
+        const names = pot.winners.map((index) => game.players[index].name).join("、");
+        return `<div class="result-detail-line"><span>${"底池"} · ${
+          pot.tiedShowdown ? "并列最大，平均分池" : escapeHtml(names)
+        }</span><span>${formatNumber(pot.amount)}</span></div>`;
       })
       .join("");
     el.onlineResultDetailBody.innerHTML = evaluations + pots;
-    el.onlineResultPanel.classList.toggle(
-      "is-loss",
-      Boolean(selfPlayer?.eliminated)
-    );
-    el.onlineResultPanel.classList.toggle(
-      "is-victory",
-      game.tableOver?.winnerId === self.id
-    );
+    el.onlineResultPanel.classList.toggle("is-loss", Boolean(selfPlayer?.eliminated));
+    el.onlineResultPanel.classList.toggle("is-victory", game.tableOver?.winnerId === self.id);
     updateCountdown();
   }
 
   function updateCountdown() {
     const room = state.room;
     if (room?.game) {
-      renderRevival(room);
+      renderLook(room);
     }
     if (!room?.game || room.game.phase !== "complete" || !room.nextHandAt) {
       el.onlineNextHint.textContent = room?.paused
         ? "自动续手已暂停，等待房主继续。"
         : room?.game?.tableOver
           ? "本桌牌局已经结束。"
-          : "等待下一手。";
+          : room?.waitingReturn
+            ? "等待离线玩家重连后自动回溯。"
+            : "等待下一手。";
       return;
     }
     const remaining = Math.max(0, Math.ceil((room.nextHandAt - Date.now()) / 1000));
@@ -2925,12 +3769,10 @@
     const game = room?.game;
     const isHost = room.self?.isHost;
     el.hostControls.hidden = !isHost || Boolean(room.game?.presentation);
-    el.hostPauseButton.hidden =
-      !game || game.phase !== "complete" || Boolean(room.paused);
-    el.hostResumeButton.hidden =
-      !game || game.phase !== "complete" || !room.paused;
-    el.hostStartNowButton.hidden =
-      !game || game.phase !== "complete" || Boolean(game.tableOver);
+    el.hostPauseButton.hidden = !game || game.phase !== "complete" || Boolean(room.paused);
+    el.hostResumeButton.hidden = !game || game.phase !== "complete" || !room.paused;
+    el.hostStartNowButton.hidden = !game || game.phase !== "complete" || Boolean(game.tableOver);
+    byId("endMatch").hidden = el.hostStartNowButton.hidden;
     el.hostRestartButton.hidden = !game?.tableOver;
     el.nextMatchSettings.hidden = !isHost || !game?.tableOver;
     if (document.activeElement !== el.nextAnteInput) {
@@ -2942,9 +3784,7 @@
     if (document.activeElement !== el.nextBetCapInput) {
       el.nextBetCapInput.value = String(room.betCap ?? 0);
     }
-    const gameTargets = room.users.filter(
-      (user) => user.id !== room.self.id && user.seat !== null
-    );
+    const gameTargets = room.users.filter((user) => user.id !== room.self.id && user.seat !== null && (!game?.look || game.look.choices[user.seat] === "pending"));
     el.hostTargetSelect.innerHTML = gameTargets.length
       ? gameTargets
           .map(
@@ -2956,9 +3796,7 @@
           .join("")
       : '<option value="">暂无可管理人员</option>';
     el.hostRemoveButton.disabled = !gameTargets.length;
-    const transferable = room.users.filter(
-      (user) => user.id !== room.self.id && user.connected
-    );
+    const transferable = room.users.filter((user) => user.id !== room.self.id && user.connected);
     el.hostTransferButton.disabled = !transferable.length;
   }
 
@@ -2986,7 +3824,7 @@
   }
 
   function emoteLabel(item) {
-    return item === "egg" ? "🥚 鸡蛋" : item === "tomato" ? "🍅 番茄" : "🌹 鲜花";
+    return props[item] || "互动";
   }
 
   function renderChat(force = false) {
@@ -3017,7 +3855,7 @@
               message.kind || ""
             }:${message.text || ""}`
         )
-        .join(",")
+        .join(","),
     ].join("|");
     if (!force && signature === state.chatRenderSignature) {
       return;
@@ -3027,7 +3865,7 @@
     el.chatInput.disabled = !chat.enabled || chat.muted;
     el.chatSendButton.disabled = !chat.enabled || chat.muted;
     Array.from(el.quickPhraseBar.querySelectorAll("button")).forEach((button) => {
-      button.disabled = !chat.enabled || chat.muted;
+      button.disabled = !!button.dataset.phraseId && (!chat.enabled || chat.muted);
     });
     Array.from(document.querySelectorAll(".emote-button")).forEach((button) => {
       button.disabled = !chat.enabled || chat.muted;
@@ -3038,22 +3876,8 @@
         ? "最近 50 条消息仅在本房间保留"
         : "房主已关闭聊天";
 
-    if (!el.quickPhraseBar.childElementCount) {
-      el.quickPhraseBar.innerHTML = chat.quickPhrases
-        .map(
-          (phrase) =>
-            `<button type="button" data-phrase-id="${escapeHtml(
-              phrase.id
-            )}" title="${escapeHtml(phrase.text)}">${escapeHtml(
-              phrase.text
-            )}</button>`
-        )
-        .join("");
-    }
-
-    const targets = state.room.users.filter(
-      (user) => user.id !== state.room.self.id
-    );
+    const previousTarget = el.emoteTarget.value;
+    const targets = state.room.users.filter((user) => user.id !== state.room.self.id);
     el.emoteTarget.innerHTML = targets.length
       ? targets
           .map(
@@ -3064,11 +3888,12 @@
           )
           .join("")
       : '<option value="">暂无目标</option>';
+    el.emoteTarget.insertAdjacentHTML("afterbegin", '<option value="">全桌</option>');
+    el.emoteTarget.value = targets.some((u) => u.id === previousTarget) ? previousTarget : "";
+    paintClub();
     el.emoteTarget.disabled = !chat.enabled || chat.muted || !targets.length;
 
-    const currentUserMap = new Map(
-      state.room.users.map((user) => [user.id, user])
-    );
+    const currentUserMap = new Map(state.room.users.map((user) => [user.id, user]));
     el.chatMessages.innerHTML = messages.length
       ? messages
           .map((message) => {
@@ -3080,22 +3905,20 @@
                       <strong>系统</strong>
                       <time>${formatClock(message.createdAt)}</time>
                     </div>
-                    <div class="chat-message-text">${escapeHtml(
-                      message.text
-                    )}</div>
+                    <div class="chat-message-text">${escapeHtml(message.text)}</div>
                   </div>
                 </article>`;
             }
             const sender = currentUserMap.get(message.userId) || {
               name: message.name,
-              avatarUrl: message.avatarUrl
+              avatarUrl: message.avatarUrl,
             };
             const text =
               message.kind === "emote"
                 ? `${sender.name} 向 ${
                     currentUserMap.get(message.targetId)?.name || "玩家"
                   } 扔了${emoteLabel(message.item)}`
-                : message.text;
+                : (message.targetId ? "→ " + userName(message.targetId) + " " : "") + message.text;
             return `
               <article class="chat-message">
                 ${avatarMarkup(sender.avatarUrl || "preset:jester")}
@@ -3122,9 +3945,7 @@
     const isHost = state.room.self?.isHost;
     el.hostChatControls.hidden = !isHost;
     el.hostToggleChatButton.textContent = chat.enabled ? "关闭聊天" : "开启聊天";
-    const mgmtTargets = state.room.users.filter(
-      (user) => user.id !== state.room.self.id
-    );
+    const mgmtTargets = state.room.users.filter((user) => user.id !== state.room.self.id);
     el.chatModerationTarget.innerHTML = mgmtTargets.length
       ? mgmtTargets
           .map(
@@ -3156,15 +3977,20 @@
       ...(game.equity?.players || []).map((entry) => [
         entry.playerIndex,
         game.players[entry.playerIndex]?.name || "",
-        entry.equity
-      ])
+        entry.equity,
+      ]),
     ]);
     if (!force && signature === state.equityRenderSignature) {
       return;
     }
     state.equityRenderSignature = signature;
     if (!self || !game.equity) {
-      el.equityHandLabel.textContent = game.presentation ? "等待发牌" : "暂无估算";
+      el.equityHandLabel.textContent =
+        self?.blind || game.look
+          ? "未看底牌 · 暂停估算"
+          : game.presentation
+            ? "等待发牌"
+            : "暂无估算";
       el.equitySample.textContent = "基于公开信息估算";
       el.equityBars.innerHTML =
         '<p class="equity-note">完成本轮发牌后会显示所有活跃玩家的估算赢面。</p>';
@@ -3215,7 +4041,7 @@
     state.mobileToolsOpen = false;
     el.mobileToolsButton.hidden = true;
     syncMobileDrawers();
-    el.revivalPanel.hidden = true;
+    el.lookPanel.hidden = true;
     el.onlineTurnAlert.hidden = true;
     document.body.classList.remove("is-my-turn");
     if (document.title.startsWith("●")) {
@@ -3227,8 +4053,7 @@
     renderProfile(room);
     el.seatCapText.textContent = room.seatCap;
     el.seatedPlayerCount.textContent = room.seats.filter(Boolean).length;
-    el.lobbyRoomStatus.textContent =
-      room.status === "matchOver" ? "上一局结束" : "等待开局";
+    el.lobbyRoomStatus.textContent = room.status === "matchOver" ? "上一局结束" : "等待开局";
     const stakeText = `每人本钱 ${formatNumber(
       room.startingChips
     )} · 底注 ${formatNumber(room.ante)} · 单注封顶 ${
@@ -3257,12 +4082,8 @@
             ${user?.isHost ? '<span class="seat-role">房主</span>' : ""}
             ${avatarMarkup(seatUser.avatarUrl || "preset:jester")}
             <div>
-              <strong>${escapeHtml(seatUser.name)}${
-                user?.isSelf ? "（你）" : ""
-              }</strong>
-              <span>${user?.connected ? "已连接" : "离线"} · 座位 ${
-                seatIndex + 1
-              }</span>
+              <strong>${escapeHtml(seatUser.name)}${user?.isSelf ? "（你）" : ""}</strong>
+              <span>${user?.connected ? "已连接" : "离线"} · 座位 ${seatIndex + 1}</span>
             </div>
           </div>
         `;
@@ -3277,9 +4098,7 @@
             (user) =>
               `<div class="spectator-item">${avatarMarkup(
                 user.avatarUrl
-              )}<b>${escapeHtml(user.name)}${
-                user.isSelf ? "（你）" : ""
-              }</b><span>${
+              )}<b>${escapeHtml(user.name)}${user.isSelf ? "（你）" : ""}</b><span>${
                 user.rewindEligible
                   ? `${user.rewindStage}转回溯者`
                   : user.connected
@@ -3309,9 +4128,7 @@
         : "所有人入座后即可开始，牌局开始后加入者会先旁观。"
       : "等待房主开始牌局。";
     el.lobbyHostTargetSelect.parentElement.hidden = !isHost;
-    const targets = room.users.filter(
-      (user) => user.id !== room.self.id && user.seat !== null
-    );
+    const targets = room.users.filter((user) => user.id !== room.self.id && user.seat !== null);
     el.lobbyHostTargetSelect.innerHTML = targets.length
       ? targets
           .map(
@@ -3325,8 +4142,9 @@
     el.lobbyRemoveButton.hidden = !isHost;
     el.lobbyRemoveButton.disabled = !targets.length;
     el.transferHostButton.hidden = !isHost;
-    el.transferHostButton.disabled =
-      !room.users.some((user) => user.id !== room.self.id && user.connected);
+    el.transferHostButton.disabled = !room.users.some(
+      (user) => user.id !== room.self.id && user.connected
+    );
     renderChat();
   }
 
@@ -3339,9 +4157,10 @@
     el.headerRoomCode.textContent = room.code;
     renderProfile(room);
     renderGameSeats(game);
+    tableEffects(game);
     renderGameCenter(game);
     renderShuffleCeremony(game);
-    renderRevival(room);
+    renderLook(room);
     renderActionControls();
     renderResult(game);
     renderHostControls();
@@ -3393,8 +4212,7 @@
       return;
     }
     el.renameInput.value = state.room.self.name;
-    state.draftAvatars.rename =
-      state.room.self.avatarUrl || "preset:jester";
+    state.draftAvatars.rename = state.room.self.avatarUrl || "preset:jester";
     renderAvatarPickers();
     el.renameError.hidden = true;
     if (typeof el.renameDialog.showModal === "function") {
@@ -3409,9 +4227,9 @@
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Bearer ${state.token}`
+        authorization: `Bearer ${state.token}`,
       },
-      body: JSON.stringify({ avatar })
+      body: JSON.stringify({ avatar }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -3449,7 +4267,7 @@
     clearTimeout(state.reconnectTimer);
     state.socket?.close();
     removeSession(state.roomCode);
-    location.href = "/index.html";
+    location.href = "/online.html";
   }
 
   function sendHostCommand(type, extra) {
@@ -3460,7 +4278,7 @@
     return {
       ante: Number(inputAnte.value),
       betCap: Number(inputCap.value),
-      startingChips: Number(inputStartingChips.value)
+      startingChips: Number(inputStartingChips.value),
     };
   }
 
@@ -3469,23 +4287,14 @@
   }
 
   function applyOnlinePreferences() {
+    syncMix();
     const lite = performanceLite();
-    el.onlineSoundToggle.setAttribute(
-      "aria-pressed",
-      String(state.preferences.sound)
-    );
+    el.onlineSoundToggle.setAttribute("aria-pressed", String(state.preferences.sound));
     el.onlineSoundToggle.textContent = state.preferences.sound ? "♪" : "×";
-    el.onlineSoundToggle.title = state.preferences.sound
-      ? "关闭声音和语音"
-      : "开启声音和语音";
-    el.onlineMotionToggle.setAttribute(
-      "aria-pressed",
-      String(!lite)
-    );
+    el.onlineSoundToggle.title = state.preferences.sound ? "关闭声音和语音" : "开启声音和语音";
+    el.onlineMotionToggle.setAttribute("aria-pressed", String(!lite));
     el.onlineMotionToggle.textContent = lite ? "静" : "◌";
-    el.onlineMotionToggle.title = lite
-      ? "开启完整特效"
-      : "切换流畅模式";
+    el.onlineMotionToggle.title = lite ? "开启完整特效" : "切换流畅模式";
     el.chatLocalMuteButton.textContent = state.preferences.localChatMuted
       ? "取消本地静音"
       : "本地静音";
@@ -3510,6 +4319,7 @@
   }
 
   function toggleMotionPreference() {
+    state.preferences.effectsChosen = true;
     const nextLite = !performanceLite();
     state.preferences.performanceMode = nextLite ? "lite" : "full";
     state.preferences.motion = !nextLite;
@@ -3533,7 +4343,9 @@
 
   function handleVisibilityChange() {
     state.pageHidden = document.hidden;
+    syncMix();
     if (state.pageHidden) {
+      byId("retort").hidden = true;
       if (state.renderFrame !== null) {
         window.cancelAnimationFrame(state.renderFrame);
         state.renderFrame = null;
@@ -3593,54 +4405,43 @@
     [
       ["create", el.createAvatarFile],
       ["join", el.joinAvatarFile],
-      ["rename", el.renameAvatarFile]
+      ["rename", el.renameAvatarFile],
     ].forEach(([mode, input]) => {
       input?.addEventListener("change", () => {
         applyAvatarFile(mode, input.files?.[0]);
         input.value = "";
       });
     });
-    [el.createPresetAvatars, el.joinPresetAvatars, el.renamePresetAvatars].forEach(
-      (container) => {
-        container?.addEventListener("click", (event) => {
-          const button = event.target.closest("[data-preset]");
-          if (!button) {
-            return;
-          }
-          const mode = button.dataset.avatarMode;
-          state.draftAvatars[mode] = `preset:${button.dataset.preset}`;
-          renderAvatarPickers();
-        });
-      }
-    );
+    [el.createPresetAvatars, el.joinPresetAvatars, el.renamePresetAvatars].forEach((container) => {
+      container?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-preset]");
+        if (!button) {
+          return;
+        }
+        const mode = button.dataset.avatarMode;
+        state.draftAvatars[mode] = `preset:${button.dataset.preset}`;
+        renderAvatarPickers();
+      });
+    });
     el.copyLinkButton.addEventListener("click", copyInviteLink);
     el.copyLinkLargeButton.addEventListener("click", copyInviteLink);
     el.renameButton.addEventListener("click", openRenameDialog);
     el.renameForm.addEventListener("submit", submitRename);
     el.closeRenameButton.addEventListener("click", () => el.renameDialog.close());
     el.rulesButton.addEventListener("click", () => el.rulesDialog.showModal());
-    el.mobileRulesButton.addEventListener("click", () =>
-      el.rulesDialog.showModal()
-    );
+    el.mobileRulesButton.addEventListener("click", () => el.rulesDialog.showModal());
     el.closeRulesButton.addEventListener("click", () => el.rulesDialog.close());
     el.mobileOpponentsToggle.addEventListener("click", () =>
       setOpponentDrawerOpen(!state.opponentDrawerOpen)
     );
-    el.mobileOpponentsBackdrop.addEventListener("click", () =>
-      setOpponentDrawerOpen(false)
-    );
-    el.mobileOpponentCloseButton.addEventListener("click", () =>
-      setOpponentDrawerOpen(false)
-    );
-    el.mobileToolsButton.addEventListener("click", () =>
-      setMobileToolsOpen(!state.mobileToolsOpen)
-    );
-    el.mobileToolsBackdrop.addEventListener("click", () =>
-      setMobileToolsOpen(false)
-    );
-    el.mobileToolsCloseButton.addEventListener("click", () =>
-      setMobileToolsOpen(false)
-    );
+    el.mobileOpponentsBackdrop.addEventListener("click", () => setOpponentDrawerOpen(false));
+    el.mobileOpponentCloseButton.addEventListener("click", () => setOpponentDrawerOpen(false));
+    el.mobileToolsButton.addEventListener("click", () => {
+      if (!state.mobileToolsOpen) setSocialTab("chat");
+      setMobileToolsOpen(!state.mobileToolsOpen);
+    });
+    el.mobileToolsBackdrop.addEventListener("click", () => setMobileToolsOpen(false));
+    el.mobileToolsCloseButton.addEventListener("click", () => setMobileToolsOpen(false));
     el.leaveRoomButton.addEventListener("click", leaveRoom);
     el.mobileLeaveButton.addEventListener("click", leaveRoom);
     el.onlineSoundToggle.addEventListener("click", toggleSoundPreference);
@@ -3654,36 +4455,12 @@
       if (!text) {
         return;
       }
-      if (sendMessage({ type: "chat:send", kind: "text", text })) {
+      if (sendMessage({ type: "chat:send", kind: "text", text, ...direction() })) {
+        replyId = "";
         el.chatInput.value = "";
       }
     });
-    el.quickPhraseBar.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-phrase-id]");
-      if (button) {
-        sendMessage({
-          type: "chat:send",
-          kind: "quick",
-          phraseId: button.dataset.phraseId
-        });
-      }
-    });
-    document.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-emote]");
-      if (!button || !state.room) {
-        return;
-      }
-      const targetId = el.emoteTarget.value;
-      if (!targetId) {
-        showToast("请先选择一个玩家。");
-        return;
-      }
-      sendMessage({
-        type: "emote:throw",
-        targetId,
-        item: button.dataset.emote
-      });
-    });
+    bindClub();
     el.hostMuteButton.addEventListener("click", () => {
       const targetId = el.chatModerationTarget.value;
       if (targetId) {
@@ -3704,62 +4481,59 @@
     el.hostToggleChatButton.addEventListener("click", () => {
       sendMessage({
         type: "host:chat:enable",
-        enabled: !state.room.chat.enabled
+        enabled: !state.room.chat.enabled,
       });
     });
-    el.revivalAcceptButton.addEventListener("click", () => {
-      sendMessage({ type: "revival:decide", accept: true });
-    });
-    el.revivalDeferButton.addEventListener("click", () => {
-      sendMessage({ type: "revival:decide", accept: false });
-    });
+    el.turnReveal.onclick = () => {
+      const game = state.room?.game;
+      if (!game || el.turnReveal.hidden || state.pendingAction) return;
+      if (sendMessage({type: "look:reveal", handNo: game.handNo, phase: game.phase})) {
+        state.pendingAction = true;
+        renderActionControls();
+      }
+    };
+    for (const [button, choice] of [
+      [el.lookSee, "see"],
+      [el.lookBlind, "blind"],
+    ]) {
+      button.onclick = () => {
+        const game = state.room?.game;
+        if (
+          game?.look?.eligible &&
+          !game.look.choice &&
+          sendMessage({ type: "look:choose", handNo: game.handNo, phase: game.look.phase, choice })
+        )
+          el.lookActions.hidden = true;
+      };
+    }
     el.lobbyStartButton.addEventListener("click", () =>
       sendHostCommand(
         "host:start",
-        stakeSettingsFrom(
-          el.lobbyAnteInput,
-          el.lobbyBetCapInput,
-          el.lobbyStartingChipsInput
-        )
+        stakeSettingsFrom(el.lobbyAnteInput, el.lobbyBetCapInput, el.lobbyStartingChipsInput)
       )
     );
     el.saveStakeSettingsButton.addEventListener("click", () =>
       sendHostCommand(
         "host:settings",
-        stakeSettingsFrom(
-          el.lobbyAnteInput,
-          el.lobbyBetCapInput,
-          el.lobbyStartingChipsInput
-        )
+        stakeSettingsFrom(el.lobbyAnteInput, el.lobbyBetCapInput, el.lobbyStartingChipsInput)
       )
     );
-    el.hostPauseButton.addEventListener("click", () =>
-      sendHostCommand("host:pause")
-    );
-    el.hostResumeButton.addEventListener("click", () =>
-      sendHostCommand("host:resume")
-    );
-    el.hostStartNowButton.addEventListener("click", () =>
-      sendHostCommand("host:start")
-    );
+    byId("endMatch").onclick = () => {
+      if (confirm("结束本桌并停止自动回溯？")) sendHostCommand("host:end");
+    };
+    el.hostPauseButton.addEventListener("click", () => sendHostCommand("host:pause"));
+    el.hostResumeButton.addEventListener("click", () => sendHostCommand("host:resume"));
+    el.hostStartNowButton.addEventListener("click", () => sendHostCommand("host:start"));
     el.hostRestartButton.addEventListener("click", () =>
       sendHostCommand(
         "host:start",
-        stakeSettingsFrom(
-          el.nextAnteInput,
-          el.nextBetCapInput,
-          el.nextStartingChipsInput
-        )
+        stakeSettingsFrom(el.nextAnteInput, el.nextBetCapInput, el.nextStartingChipsInput)
       )
     );
     el.applyNextSettingsButton.addEventListener("click", () =>
       sendHostCommand(
         "host:settings",
-        stakeSettingsFrom(
-          el.nextAnteInput,
-          el.nextBetCapInput,
-          el.nextStartingChipsInput
-        )
+        stakeSettingsFrom(el.nextAnteInput, el.nextBetCapInput, el.nextStartingChipsInput)
       )
     );
     el.hostSkipButton.addEventListener("click", () => {
@@ -3767,19 +4541,13 @@
         state.room.game?.actorIndex !== null
           ? state.room.game?.players[state.room.game?.actorIndex]
           : null;
-      if (
-        actor &&
-        window.confirm(`确认跳过 ${actor.name}？本次操作视为弃牌。`)
-      ) {
+      if (actor && window.confirm(`确认跳过 ${actor.name}？本次操作视为弃牌。`)) {
         sendHostCommand("host:skip", { targetId: actor.id });
       }
     });
     el.hostRemoveButton.addEventListener("click", () => {
       const targetId = selectedHostTarget(el.hostTargetSelect);
-      if (
-        targetId &&
-        window.confirm("确认在本手结束后把该玩家移出座位？")
-      ) {
+      if (targetId && window.confirm("确认让该玩家弃牌并移出座位？")) {
         sendHostCommand("host:remove", { targetId });
       }
     });
@@ -3801,9 +4569,7 @@
         sendHostCommand("host:transfer", { targetId });
       }
     });
-    el.onlineFoldButton.addEventListener("click", () =>
-      sendPlayerAction({ type: "fold" })
-    );
+    el.onlineFoldButton.addEventListener("click", () => sendPlayerAction({ type: "fold" }));
     el.onlineEarlyFoldButton.addEventListener("click", () => {
       if (window.confirm("确定提前弃牌吗？弃牌后不能撤回。")) {
         sendEarlyFold();
@@ -3812,20 +4578,16 @@
     el.onlineGoToActionButton.addEventListener("click", () => {
       el.onlineBettingControls.scrollIntoView({
         behavior: prefsMotion() ? "smooth" : "auto",
-        block: "center"
+        block: "center",
       });
     });
-    el.onlineCallButton.addEventListener("click", () =>
-      sendPlayerAction({ type: "call" })
-    );
-    el.onlineAllInButton.addEventListener("click", () =>
-      sendPlayerAction({ type: "all_in" })
-    );
+    el.onlineCallButton.addEventListener("click", () => sendPlayerAction({ type: "call" }));
+    el.onlineAllInButton.addEventListener("click", () => sendPlayerAction({ type: "all_in" }));
     el.onlineRaiseButton.addEventListener("click", () => {
       commitOnlineRaiseInput();
       sendPlayerAction({
         type: "raise",
-        amount: Number(el.onlineRaiseSlider.value)
+        amount: Number(el.onlineRaiseSlider.value),
       });
     });
     el.onlineRaiseSlider.addEventListener("input", updateOnlineRaiseDisplay);
@@ -3864,10 +4626,7 @@
     window.addEventListener("resize", scheduleOrientationUpdate);
     window.addEventListener("orientationchange", scheduleOrientationUpdate);
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    screen.orientation?.addEventListener?.(
-      "change",
-      scheduleOrientationUpdate
-    );
+    screen.orientation?.addEventListener?.("change", scheduleOrientationUpdate);
     document.addEventListener("fullscreenchange", scheduleOrientationUpdate);
   }
 
@@ -3875,6 +4634,7 @@
     cacheElements();
     bindEvents();
     loadPreferences();
+    setupMix();
     loadOrientationPreference();
     state.identity = loadIdentityRecord();
     state.identityUnlocked = false;
@@ -3890,8 +4650,7 @@
     applyOrientationPreference();
     renderAvatarPickers();
     setSocialTab("equity");
-    state.hostPortalMode =
-      location.pathname === "/host" || location.pathname === "/host/";
+    state.hostPortalMode = location.pathname === "/host" || location.pathname === "/host/";
     state.hostToken = loadHostToken();
     if (state.hostPortalMode) {
       const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -3910,10 +4669,7 @@
     if (code) {
       state.roomCode = code;
       if (location.protocol === "file:") {
-        showEntry(
-          "join",
-          "联机模式需要通过 npm start 启动服务器，不能直接双击本地文件进入房间。"
-        );
+        showEntry("join", "联机模式需要通过 npm start 启动服务器，不能直接双击本地文件进入房间。");
         el.joinRoomButton.disabled = true;
         return;
       }
@@ -3929,9 +4685,7 @@
     }
     showEntry("create");
     if (location.protocol === "file:") {
-      setEntryError(
-        "联机模式需要通过 npm start 启动服务器；双击文件仅能使用单机模式。"
-      );
+      setEntryError("联机模式需要通过 npm start 启动服务器。");
       el.createRoomButton.disabled = true;
     }
   }

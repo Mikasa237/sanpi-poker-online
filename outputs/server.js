@@ -14,7 +14,7 @@ const ROOM_CODE_LENGTH = 6;
 const MAX_ROOM_PEOPLE = 10;
 const AUTO_NEXT_MS = 8000;
 const ROOM_IDLE_MS = 30 * 60 * 1000;
-const REVIVAL_WINDOW_MS = 10_000;
+const LOOK_WINDOW_MS = 8000;
 const TOKEN_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
 const HOST_TOKEN_LIFETIME_SECONDS = 10 * 365 * 24 * 60 * 60;
 const MAX_BODY_BYTES = 16 * 1024;
@@ -23,27 +23,6 @@ const MAX_STORED_AVATAR_BYTES = 192 * 1024;
 const TOKEN_SECRET =
   process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 const HOST_ISSUE_SECRET = process.env.HOST_ISSUE_SECRET || "";
-const PUBLIC_FILES = new Set([
-  "/index.html",
-  "/online.html",
-  "/styles.css",
-  "/online.css",
-  "/app.js",
-  "/engine.js",
-  "/online.js",
-  "/assets/joker-color.svg",
-  "/assets/joker-mono.svg",
-  "/assets/wildcard.svg",
-  "/assets/voice/quick-hurry.mp3",
-  "/assets/voice/quick-call.mp3",
-  "/assets/voice/quick-think.mp3",
-  "/assets/voice/quick-nice.mp3",
-  "/assets/voice/quick-close.mp3",
-  "/assets/voice/quick-friendly.mp3",
-  "/assets/voice/quick-again.mp3",
-  "/assets/voice/quick-wow.mp3"
-]);
-
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -63,17 +42,95 @@ const SECURITY_HEADERS = {
   "content-security-policy":
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 };
-const QUICK_PHRASES = Object.freeze({
-  hurry: "快点儿吧，我等的花儿都谢了",
-  call: "我跟了",
-  think: "让我想想",
-  nice: "你这牌打得可以啊",
-  close: "就差一点",
-  friendly: "交个朋友，别加啦",
-  again: "再来一局",
-  wow: "这手牌有点东西"
-});
-const EMOTE_ITEMS = new Set(["egg", "tomato", "flower"]);
+const QUICK_PHRASES = Object.freeze([
+  ["p00", "催促", "你在那儿算命嗦？快点嘛！"],
+  ["p01", "催促", "等你出个牌，老子饭都煮熟了！"],
+  ["p02", "催促", "磨磨蹭蹭，等到过年嗦？"],
+  ["p03", "催促", "搞快点，茶都凉了！"],
+  ["p04", "催促", "你娃又断网了嗦？"],
+  ["p05", "催促", "想半天，想出朵花没得？"],
+  ["p06", "催促", "要不我帮你按嘛？"],
+  ["p07", "催促", "兄弟，天都要亮了！"],
+  ["p10", "挑衅", "有本事跟到底嘛，莫虚撒！"],
+  ["p11", "挑衅", "你那个牌也敢加？胆子有点肥哦！"],
+  ["p12", "挑衅", "哪个先跑哪个是耙耳朵！"],
+  ["p13", "挑衅", "莫跟我摆龙门阵，来真的！"],
+  ["p14", "挑衅", "你敢加，我就敢跟！"],
+  ["p15", "挑衅", "整起嘛，怕你个锤子！"],
+  ["p16", "挑衅", "喊得凶得很，动手嘛！"],
+  ["p17", "挑衅", "来，今天把你安排得明明白白！"],
+  ["p20", "嘲讽", "你这个技术，建议去打斗地主！"],
+  ["p21", "嘲讽", "哎哟喂，又来给大家发工资了嗦？"],
+  ["p22", "嘲讽", "你是来打牌还是来做慈善的？"],
+  ["p23", "嘲讽", "你坐到这儿，大家伙都放心了。"],
+  ["p24", "嘲讽", "这操作，把我瞌睡都笑醒了！"],
+  ["p25", "嘲讽", "谢谢你娃千里送温暖！"],
+  ["p26", "嘲讽", "你这个水平，楼下大爷都要笑。"],
+  ["p27", "嘲讽", "你这牌打得，脑壳有包嗦？"],
+  ["p30", "诈唬", "跟嘛跟嘛，老子等到你跟！"],
+  ["p31", "诈唬", "我这牌说出来怕把你吓到。"],
+  ["p32", "诈唬", "给你个机会，赶紧跑！"],
+  ["p33", "诈唬", "你猜我手头有几张赖子？"],
+  ["p34", "诈唬", "今天手气巴适得板！"],
+  ["p35", "诈唬", "我都不敢看，怕笑出声。"],
+  ["p36", "诈唬", "加这点儿？看不起哪个哦？"],
+  ["p37", "诈唬", "这一把，稳当得很！"],
+  ["p40", "破防", "妈卖批，又差那么一点点！"],
+  ["p41", "破防", "老子今天是撞到鬼了嗦！"],
+  ["p42", "破防", "卧槽！你这牌咋个摸出来的？"],
+  ["p43", "破防", "你娃跟牌堆有亲戚关系哦？"],
+  ["p44", "破防", "啥子情况？这都能输！"],
+  ["p45", "破防", "气得老子脑壳痛！"],
+  ["p46", "破防", "完了完了，裤儿都输脱了！"],
+  ["p47", "破防", "我服了，真的背时！"],
+  ["p50", "庆祝", "安逸！今天晚上加个菜！"],
+  ["p51", "庆祝", "谢谢各位老板的赞助哈！"],
+  ["p52", "庆祝", "巴适得很，继续继续！"],
+  ["p53", "庆祝", "承让了哈，兄弟伙！"],
+  ["p54", "庆祝", "嘿嘿，闷声发大财！"],
+  ["p55", "庆祝", "这才叫技术，学到点嘛！"],
+  ["p56", "庆祝", "今晚上火锅我请！"],
+  ["p57", "庆祝", "哎呀，不小心又赢了！"],
+  ["p60", "回敬", "你莫在那儿给老子扯把子！"],
+  ["p61", "回敬", "嘴巴这么厉害，牌咋个嫩个撇哦？"],
+  ["p62", "回敬", "你先把你自己管好嘛！"],
+  ["p63", "回敬", "莫得意，等到起！"],
+  ["p64", "回敬", "你再说一句试哈？"],
+  ["p65", "回敬", "爪子嘛，输不起嗦？"],
+  ["p66", "回敬", "老子是给你面子，懂不懂？"],
+  ["p67", "回敬", "你娃少来这套！"],
+  ["p70", "复活", "老子又回来了，你们给我等到！"],
+  ["p71", "复活", "刚才那把是热身，现在才开始！"],
+  ["p72", "复活", "扶我起来，我还要打！"],
+  ["p73", "复活", "又是一条好汉！"],
+  ["p74", "复活", "这盘我要把场子找回来！"],
+  ["p75", "复活", "莫忙到笑，我又有本钱了！"],
+  ["p76", "复活", "我先在旁边看哈热闹。"],
+  ["p77", "复活", "再给我一次机会嘛！"],
+  ["hurry", "常用", "快点儿吧，我等的花儿都谢了"],
+  ["call", "常用", "我跟了"],
+  ["think", "常用", "让我想想"],
+  ["nice", "常用", "你这牌打得可以啊"],
+  ["close", "常用", "就差一点"],
+  ["friendly", "常用", "交个朋友，别加啦"],
+  ["again", "常用", "再来一局"],
+  ["wow", "常用", "这手牌有点东西"]
+].map(([id, category, text]) => Object.freeze({ id, category, text })));
+const QUICK_PHRASE_MAP = new Map(QUICK_PHRASES.map((phrase) => [phrase.id, phrase]));
+const EMOTE_ITEMS = new Set([
+  "egg", "tomato", "flower", "slipper", "poop", "brick", "cucumber", "melon",
+  "tea", "beer", "champagne", "money", "clap", "clown", "crown", "fish"
+]);
+const EFFECT_SOUNDS = ["deal", "shuffle", "flip", "chips", "collect", "fold", "allIn", "raise", "turn", "win", "loss"];
+const PUBLIC_FILES = new Set([
+  "/online.html", "/styles.css", "/online.css", "/midnight.css", "/engine.js", "/online.js",
+  "/assets/back.svg", "/assets/club.svg", "/assets/felt.png",
+  "/assets/joker-color.svg", "/assets/joker-mono.svg", "/assets/wildcard.svg",
+  ...EFFECT_SOUNDS.map((name) => "/assets/" + name + ".mp3"),
+  ...QUICK_PHRASES.flatMap((phrase) => [
+    "/assets/voice/m-" + phrase.id + ".mp3", "/assets/voice/f-" + phrase.id + ".mp3"
+  ])
+]);
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -388,6 +445,7 @@ function createParticipant(room, name, joinedAt, avatarUrl) {
     connected: false,
     socket: null,
     pendingRemoval: false,
+    pendingSeatRelease: false,
     blockedFromSeat: false,
     leaving: false,
     chatMuted: false,
@@ -396,7 +454,8 @@ function createParticipant(room, name, joinedAt, avatarUrl) {
     lastEmoteAt: 0,
     rewindEligible: false,
     rewindStage: 0,
-    revivalsUsed: 0
+    revivalsUsed: 0,
+    revivalHandNo: null
   };
 }
 
@@ -551,15 +610,19 @@ function presentationEvent(room) {
   };
 }
 
-function clearRevivalWindow(room) {
-  if (room.revivalTimer) {
-    clearTimeout(room.revivalTimer);
-    room.revivalTimer = null;
+function clearLook(room) {
+  if (room.lookTimer) {
+    clearTimeout(room.lookTimer);
+    room.lookTimer = null;
   }
-  room.revivalWindow = null;
+  room.look = null;
 }
 
-function seatedRevivalCandidates(room) {
+function lookCanBlind(room) {
+  return room.betCap === 0 || room.betCap >= room.ante * 2;
+}
+
+function seatedAutoRevivalCandidates(room) {
   return Array.from(room.users.values()).filter(
     (participant) =>
       participant.seat !== null &&
@@ -581,144 +644,135 @@ function activeSeatedParticipants(room) {
 
 function finishTableWithoutRevival(room) {
   const remaining = activeSeatedParticipants(room);
-  if (remaining.length === 1) {
-    room.game.tableOver = {
-      status: "won",
-      winnerId: remaining[0].id,
-      winnerName: remaining[0].name,
-      reason: `${remaining[0].name} 成为最后的赢家`
-    };
-  } else {
-    room.game.tableOver = {
-      status: "ended",
-      reason: "所有玩家都已耗尽筹码"
-    };
-  }
+  room.game.tableOver = remaining.length === 1
+    ? {
+        status: "won",
+        winnerId: remaining[0].id,
+        winnerName: remaining[0].name,
+        reason: remaining[0].name + " 成为最后的赢家"
+      }
+    : { status: "ended", reason: "所有玩家都已耗尽筹码" };
   if (room.game.summary) {
     room.game.summary.tableOver = Engine.clone(room.game.tableOver);
   }
   room.status = "matchOver";
+  room.waitingReturn = false;
   cancelAutoNext(room);
   appendSystemChat(room, room.game.tableOver.reason);
 }
 
-function finalizeRevivalWindow(room, broadcast) {
-  const window = room.revivalWindow;
-  if (!window) {
-    return;
+function makeLookView(room, viewerId) {
+  const look = room.look;
+  if (!look) {
+    return null;
   }
-  const candidates = seatedRevivalCandidates(room);
-  const decisions = new Map(window.decisions);
-  candidates.forEach((participant) => {
-    if (!decisions.has(participant.id)) {
-      decisions.set(participant.id, { accept: false, timedOut: true });
-    }
-  });
-  clearRevivalWindow(room);
-
-  decisions.forEach((decision, participantId) => {
-    const participant = room.users.get(participantId);
-    if (!participant?.rewindEligible || participant.seat === null) {
-      return;
-    }
-    if (decision.accept) {
-      participant.revivalsUsed += 1;
-      participant.rewindStage = participant.revivalsUsed;
-      participant.stack = room.startingChips;
-      participant.eliminated = false;
-      participant.rewindEligible = false;
-      participant.pendingSeatRelease = false;
-      participant.blockedFromSeat = false;
-      appendSystemChat(
-        room,
-        `${participant.name} 以 ${participant.revivalsUsed} 转回溯者身份复活，并获得 ${room.startingChips} 筹码。`
-      );
-    } else {
-      participant.stack = 0;
-      participant.eliminated = true;
-      participant.rewindEligible = true;
-      participant.rewindStage = participant.revivalsUsed + 1;
-      appendSystemChat(
-        room,
-        `${participant.name} ${
-          decision.timedOut ? "超时未选择" : "选择本手先旁观"
-        }，下一手开始前会再次询问。`
-      );
-    }
-  });
-
-  if (activeSeatedParticipants(room).length < 2) {
-    finishTableWithoutRevival(room);
-    broadcast(room);
-    return;
+  const viewer = room.users.get(viewerId);
+  const seat = viewer?.seat;
+  const eligible = seat !== null && seat !== undefined && look.eligibleSeats.has(seat);
+  const decisions = {};
+  for (const [seatIndex, choice] of look.decisions.entries()) {
+    decisions[String(seatIndex)] = choice;
   }
-  beginNextHand(room, broadcast);
-}
-
-function startRevivalWindow(room, broadcast) {
-  const candidates = seatedRevivalCandidates(room);
-  if (!candidates.length) {
-    if (activeSeatedParticipants(room).length < 2) {
-      finishTableWithoutRevival(room);
-      broadcast(room);
-    } else {
-      beginNextHand(room, broadcast);
-    }
-    return;
-  }
-  clearRevivalWindow(room);
-  room.revivalWindow = {
-    handNo: room.game?.handNo ?? null,
-    deadline: Date.now() + (room.revivalWindowMs || REVIVAL_WINDOW_MS),
-    decisions: new Map(),
-    final: activeSeatedParticipants(room).length < 2
+  const rawChoice = eligible ? look.decisions.get(seat) : null;
+  return {
+    canBlind: Boolean(look.canBlind),
+    phase: look.phase,
+    choices: decisions,
+    eligible,
+    choice: rawChoice && rawChoice !== "pending" ? rawChoice : null
   };
-  room.status = "revival";
-  cancelAutoNext(room);
-  room.lastActiveAt = Date.now();
-  broadcast(room);
-  room.revivalTimer = setTimeout(
-    () => finalizeRevivalWindow(room, broadcast),
-    room.revivalWindowMs || REVIVAL_WINDOW_MS
-  );
-  room.revivalTimer.unref?.();
 }
 
-function maybeFinalizeRevivalWindow(room, broadcast) {
-  const window = room.revivalWindow;
-  if (!window) {
+function startLookPhase(room, broadcast, phase) {
+  clearLook(room);
+  if (!room.game || room.game.phase !== phase) {
     return false;
   }
-  const candidates = seatedRevivalCandidates(room);
-  if (
-    candidates.length &&
-    candidates.every((participant) =>
-      window.decisions.has(participant.id)
-    )
-  ) {
-    finalizeRevivalWindow(room, broadcast);
-    return true;
+  const active = room.game.players.filter(
+    (player) => !player.eliminated && !player.folded && !player.allIn && player.stack > 0
+  );
+  if (!active.length) {
+    return false;
   }
-  return false;
+  const eligibleSeats =
+    phase === "bet1"
+      ? active.map((player) => player.seat)
+      : active.filter((player) => player.blind).map((player) => player.seat);
+  if (!eligibleSeats.length) {
+    return false;
+  }
+  const decisions = new Map();
+  active.forEach((player) => {
+    decisions.set(
+      player.seat,
+      phase === "bet2" && !player.blind ? "see" : "pending"
+    );
+  });
+  room.look = {
+    handNo: room.game.handNo,
+    phase,
+    decisions,
+    eligibleSeats: new Set(eligibleSeats),
+    canBlind: lookCanBlind(room)
+  };
+  room.status = "choosing";
+  cancelAutoNext(room);
+  broadcast(room);
+  room.lookTimer = setTimeout(() => {
+    if (!room.look) {
+      return;
+    }
+    room.lookTimer = null;
+    completeLookPhase(room);
+    broadcast(room);
+  }, room.lookWindowMs || LOOK_WINDOW_MS);
+  room.lookTimer.unref?.();
+  return true;
+}
+
+function completeLookPhase(room) {
+  const look = room.look;
+  if (!look) {
+    return false;
+  }
+  for (const [seat, decision] of look.decisions.entries()) {
+    const player = room.game?.players?.[seat];
+    if (!player) {
+      continue;
+    }
+    if (decision === "blind") {
+      player.blind = true;
+    } else {
+      player.blind = false;
+      player.blindCredit = 0;
+    }
+  }
+  clearLook(room);
+  room.status = "playing";
+  return true;
 }
 
 function requestNextHand(room, broadcast) {
   if (!room.game || room.game.phase !== "complete" || room.game.tableOver) {
     throw new RequestError(409, "当前不能开始下一手。");
   }
-  if (room.revivalWindow) {
+  if (room.look) {
     return;
   }
-  if (seatedRevivalCandidates(room).length) {
-    startRevivalWindow(room, broadcast);
+  const candidates = seatedAutoRevivalCandidates(room);
+  if (candidates.some((participant) => !participant.connected)) {
+    cancelAutoNext(room);
+    room.waitingReturn = true;
+    broadcast(room);
     return;
   }
+  room.waitingReturn = false;
   beginNextHand(room, broadcast);
 }
 
 function startInitialPresentation(room, broadcast) {
   cancelPresentation(room);
-  clearRevivalWindow(room);
+  clearLook(room);
   const order = room.game.dealOrder.filter(
     (index) => !room.game.players[index].eliminated
   );
@@ -781,11 +835,13 @@ function startInitialPresentation(room, broadcast) {
         return;
       }
       cancelPresentation(room);
-      room.status = "playing";
-      broadcast(room);
       if (room.game.phase === "complete") {
         handleCompletedHand(room);
         scheduleAutoNext(room, broadcast);
+        broadcast(room);
+      } else if (!startLookPhase(room, broadcast, "bet1")) {
+        room.status = "playing";
+        broadcast(room);
       }
     }, openingPauseMs);
   };
@@ -862,11 +918,13 @@ function startDrawPresentation(room, broadcast) {
         return;
       }
       cancelPresentation(room);
-      room.status = "playing";
-      broadcast(room);
       if (room.game.phase === "complete") {
         handleCompletedHand(room);
         scheduleAutoNext(room, broadcast);
+        broadcast(room);
+      } else if (!startLookPhase(room, broadcast, "bet2")) {
+        room.status = "playing";
+        broadcast(room);
       }
     }, drawFinishMs);
   };
@@ -884,11 +942,21 @@ function scheduleAutoNext(room, broadcast) {
     !room.game ||
     room.game.phase !== "complete" ||
     room.game.tableOver ||
-    room.paused ||
-    (!seatedRevivalCandidates(room).length && activeGameCount(room) < 2)
+    room.paused
   ) {
     return;
   }
+  const candidates = seatedAutoRevivalCandidates(room);
+  const activeCount =
+    room.game.players.filter((player) => !player.eliminated).length + candidates.length;
+  if (activeCount < 2) {
+    return;
+  }
+  if (candidates.some((participant) => !participant.connected)) {
+    room.waitingReturn = true;
+    return;
+  }
+  room.waitingReturn = false;
   room.nextHandAt = Date.now() + (room.autoNextMs || AUTO_NEXT_MS);
   room.autoTimer = setTimeout(() => {
     room.autoTimer = null;
@@ -909,6 +977,32 @@ function beginNextHand(room, broadcast) {
   }
   releasePendingSeats(room);
   seatWaitingParticipants(room);
+  const candidates = seatedAutoRevivalCandidates(room);
+  if (candidates.some((participant) => !participant.connected)) {
+    cancelAutoNext(room);
+    room.waitingReturn = true;
+    broadcast(room);
+    return;
+  }
+  const revived = [];
+  for (const participant of candidates) {
+    participant.revivalsUsed = (participant.revivalsUsed || 0) + 1;
+    participant.rewindStage = participant.revivalsUsed;
+    participant.rewindEligible = false;
+    participant.eliminated = false;
+    participant.pendingSeatRelease = false;
+    participant.blockedFromSeat = false;
+    participant.stack = room.startingChips;
+    participant.revivalHandNo = null;
+    const gamePlayer = room.game.players[participant.seat];
+    if (gamePlayer) {
+      gamePlayer.stack = room.startingChips;
+      gamePlayer.eliminated = false;
+      gamePlayer.allIn = false;
+    }
+    revived.push(participant);
+  }
+  room.waitingReturn = false;
   const seats = roomSeatDescriptors(room);
   Engine.syncOnlineSeats(room.game, seats);
   const active = room.game.players.filter((player) => !player.eliminated).length;
@@ -917,6 +1011,22 @@ function beginNextHand(room, broadcast) {
     throw new RequestError(409, "至少需要两名有筹码的在座玩家。");
   }
   Engine.startNextHand(room.game);
+  for (const participant of revived) {
+    const gamePlayer = room.game.players[participant.seat];
+    if (gamePlayer) {
+      participant.stack = gamePlayer.stack;
+    }
+    participant.revivalHandNo = room.game.handNo;
+    appendSystemChat(
+      room,
+      participant.name +
+        " 以 " +
+        participant.revivalsUsed +
+        " 转回溯者身份自动复活，并获得 " +
+        room.startingChips +
+        " 筹码。"
+    );
+  }
   room.paused = false;
   cancelAutoNext(room);
   startInitialPresentation(room, broadcast);
@@ -931,6 +1041,7 @@ function startNewMatch(room, broadcast) {
     participant.rewindEligible = false;
     participant.rewindStage = 0;
     participant.revivalsUsed = 0;
+    participant.revivalHandNo = null;
     participant.stack = room.startingChips;
   }
   seatWaitingParticipants(room);
@@ -949,8 +1060,9 @@ function startNewMatch(room, broadcast) {
   });
   Engine.startNextHand(room.game);
   room.paused = false;
+  room.waitingReturn = false;
   room.matchStartedAt = Date.now();
-  clearRevivalWindow(room);
+  clearLook(room);
   cancelAutoNext(room);
   startInitialPresentation(room, broadcast);
 }
@@ -967,7 +1079,7 @@ function handleCompletedHand(room) {
     if (!gamePlayer || gamePlayer.id !== participant.id) {
       continue;
     }
-    if (gamePlayer && gamePlayer.eliminated) {
+    if (gamePlayer.eliminated) {
       participant.eliminated = true;
       participant.stack = 0;
       if (!participant.rewindEligible) {
@@ -975,12 +1087,15 @@ function handleCompletedHand(room) {
         participant.rewindStage = participant.revivalsUsed + 1;
         appendSystemChat(
           room,
-          `${participant.name} 筹码耗尽，可在下一手开始前选择成为${participant.rewindStage}转回溯者。`
+          participant.name +
+            " 筹码耗尽，下一手将自动以 " +
+            participant.rewindStage +
+            " 转回溯者身份复活。"
         );
       }
       participant.pendingSeatRelease = false;
       participant.blockedFromSeat = false;
-    } else if (gamePlayer) {
+    } else {
       participant.stack = gamePlayer.stack;
       participant.eliminated = false;
     }
@@ -989,17 +1104,21 @@ function handleCompletedHand(room) {
       participant.rewindEligible = false;
     }
   }
-  if (seatedRevivalCandidates(room).length) {
+  const candidates = seatedAutoRevivalCandidates(room);
+  if (candidates.length) {
     room.game.tableOver = null;
     if (room.game.summary) {
       room.game.summary.tableOver = null;
     }
-  }
-  if (room.game.tableOver) {
+    room.status = "playing";
+    room.waitingReturn = candidates.some((participant) => !participant.connected);
+  } else if (room.game.tableOver) {
     room.status = "matchOver";
+    room.waitingReturn = false;
     cancelAutoNext(room);
   } else {
     room.status = "playing";
+    room.waitingReturn = false;
   }
 }
 
@@ -1015,30 +1134,26 @@ function makePublicGame(room, viewerId) {
   delete game.seed;
   delete game.rngState;
   delete game.aiRngState;
-  const viewerIndex = game.players.findIndex(
-    (player) => player.id === viewerId
-  );
+  const viewerIndex = game.players.findIndex((player) => player.id === viewerId);
   const actualPhase = game.phase;
   let equity = null;
   if (
     viewerIndex >= 0 &&
     !game.players[viewerIndex].eliminated &&
     !game.players[viewerIndex].folded &&
-    ["bet1", "bet2"].includes(game.phase) &&
-    !room.presentation
+    !game.players[viewerIndex].blind &&
+    ["bet1", "bet2"].includes(actualPhase) &&
+    !room.presentation &&
+    !room.look
   ) {
     const signature = [
       game.handNo,
       game.phase,
       ...game.players
         .filter((player) => !player.eliminated && !player.folded)
-        .map((player) => {
-          return [
-            player.seat,
-            player.upCard?.id || "",
-            player.drawCard?.id || ""
-          ].join(":");
-        })
+        .map((player) =>
+          [player.seat, player.upCard?.id || "", player.drawCard?.id || ""].join(":")
+        )
     ].join("|");
     if (!room.equityCache || room.equityCache.signature !== signature) {
       room.equityCache = { signature, byViewer: new Map() };
@@ -1051,6 +1166,8 @@ function makePublicGame(room, viewerId) {
     }
     equity = room.equityCache.byViewer.get(viewerId);
   }
+
+  let initialDealMasked = false;
   if (room.presentation) {
     const presentation = room.presentation;
     game.presentation = {
@@ -1059,17 +1176,13 @@ function makePublicGame(room, viewerId) {
       sequence: presentation.sequence,
       last: presentation.last
     };
-    game.phase =
-      presentation.kind === "initial" ? "dealing" : "drawing";
+    game.phase = presentation.kind === "initial" ? "dealing" : "drawing";
     game.actorIndex = null;
     game.summary = null;
     game.tableOver = null;
     game.openingIndex = null;
     game.openerIndex = null;
-    if (
-      presentation.kind === "draw" &&
-      presentation.stage !== "opening2"
-    ) {
+    if (presentation.kind === "draw" && presentation.stage !== "opening2") {
       game.secondOpenerIndex = null;
       game.secondOpeningFallback = false;
     }
@@ -1081,7 +1194,12 @@ function makePublicGame(room, viewerId) {
     game.players.forEach((player) => {
       const seat = player.seat;
       if (presentation.kind === "initial") {
-        if (!presentation.revealedHoles.includes(seat)) {
+        initialDealMasked = true;
+        const dealtHole = Boolean(room.game.players[seat]?.holeCard);
+        if (presentation.revealedHoles.includes(seat)) {
+          player.hasHiddenHole = dealtHole;
+          player.holeCard = null;
+        } else {
           player.hasHiddenHole = false;
           player.holeCard = null;
         }
@@ -1094,50 +1212,41 @@ function makePublicGame(room, viewerId) {
       }
     });
   }
-  game.players.forEach((player) => {
-    const isSelf = player.id === viewerId;
-    const revealed =
-      !room.presentation && actualPhase === "complete" && player.revealed;
-    if (!isSelf && !revealed) {
-      player.hasHiddenHole = Boolean(player.holeCard);
-      player.holeCard = null;
-    }
-  });
+
+  if (!initialDealMasked) {
+    game.players.forEach((player) => {
+      const isSelf = player.id === viewerId;
+      const revealed =
+        !room.presentation && actualPhase === "complete" && player.revealed;
+      if (!isSelf && !revealed) {
+        player.hasHiddenHole = Boolean(player.holeCard);
+        player.holeCard = null;
+      } else if (isSelf) {
+        const hideForFirstLook = Boolean(room.look && room.look.phase === "bet1");
+        const hideAsBlind = Boolean(player.blind && !revealed);
+        if (hideForFirstLook || hideAsBlind) {
+          player.hasHiddenHole = Boolean(player.holeCard);
+          player.holeCard = null;
+        } else {
+          player.hasHiddenHole = false;
+        }
+      }
+    });
+  }
+
+  if (room.look) {
+    game.look = makeLookView(room, viewerId);
+    game.phase = "choosing";
+    game.actorIndex = null;
+    game.summary = null;
+    game.tableOver = null;
+    game.presentation = null;
+    equity = null;
+  } else {
+    game.look = null;
+  }
   game.equity = equity;
   return game;
-}
-
-function makeRevivalView(room, participant) {
-  const window = room.revivalWindow;
-  const selfEligible =
-    participant.rewindEligible && participant.seat !== null;
-  if (!window) {
-    return {
-      active: false,
-      selfEligible,
-      stage: participant.revivalsUsed + 1,
-      startingChips: room.startingChips,
-      deadline: null,
-      final: false,
-      decision: null
-    };
-  }
-  const decision = window.decisions.get(participant.id) || null;
-  return {
-    active: true,
-    selfEligible,
-    stage: participant.revivalsUsed + 1,
-    startingChips: room.startingChips,
-    deadline: window.deadline,
-    final: Boolean(window.final),
-    decision: decision
-      ? decision.accept
-        ? "accepted"
-        : "deferred"
-      : selfEligible
-        ? "pending"
-        : null
-  };
 }
 
 function appendSystemChat(room, text) {
@@ -1172,6 +1281,7 @@ function makeRoomView(room, participant) {
       rewindEligible: Boolean(entry.rewindEligible),
       rewindStage: entry.rewindStage || 0,
       revivalsUsed: entry.revivalsUsed || 0,
+      revivalHandNo: entry.revivalHandNo ?? null,
       pendingSeatRelease: Boolean(entry.pendingSeatRelease),
       chatMuted: Boolean(entry.chatMuted)
     }));
@@ -1188,6 +1298,7 @@ function makeRoomView(room, participant) {
       paused: room.paused,
       nextHandAt: room.nextHandAt,
       autoNextMs: room.autoNextMs || AUTO_NEXT_MS,
+      waitingReturn: Boolean(room.waitingReturn),
       users,
       seats: room.seats.map((userId) => {
         if (!userId) {
@@ -1203,6 +1314,8 @@ function makeRoomView(room, participant) {
               eliminated: Boolean(entry.eliminated),
               rewindEligible: Boolean(entry.rewindEligible),
               rewindStage: entry.rewindStage || 0,
+              revivalsUsed: entry.revivalsUsed || 0,
+              revivalHandNo: entry.revivalHandNo ?? null,
               stack: Number.isFinite(entry.stack) ? entry.stack : null
             }
           : null;
@@ -1210,13 +1323,13 @@ function makeRoomView(room, participant) {
       spectators: users.filter((entry) => entry.seat === null),
       rewinders: users.filter((entry) => entry.rewindEligible),
       self: users.find((entry) => entry.id === participant.id),
-      revival: makeRevivalView(room, participant),
       chat: {
         enabled: room.chatEnabled,
         messages: room.chatMessages.slice(),
-        quickPhrases: Object.entries(QUICK_PHRASES).map(([id, text]) => ({
-          id,
-          text
+        quickPhrases: QUICK_PHRASES.map((phrase) => ({
+          id: phrase.id,
+          text: phrase.text,
+          category: phrase.category
         })),
         emoteItems: Array.from(EMOTE_ITEMS),
         muted: Boolean(participant.chatMuted)
@@ -1237,8 +1350,7 @@ function createGameServer(options = {}) {
   const avatars = new Map();
   const requestBuckets = new Map();
   const defaultAutoNextMs = Number(options.autoNextMs) || AUTO_NEXT_MS;
-  const defaultRevivalWindowMs =
-    Number(options.revivalWindowMs) || REVIVAL_WINDOW_MS;
+  const defaultLookWindowMs = Number(options.lookWindowMs) || LOOK_WINDOW_MS;
   const defaultDealTimings = Object.assign(
     {
       stepMs: 220,
@@ -1279,7 +1391,7 @@ function createGameServer(options = {}) {
 
   function deleteRoom(room) {
     cancelAutoNext(room);
-    clearRevivalWindow(room);
+    clearLook(room);
     if (room.presentationTimer) {
       clearTimeout(room.presentationTimer);
       room.presentationTimer = null;
@@ -1360,6 +1472,21 @@ function createGameServer(options = {}) {
     participant.chatTimes.push(now);
   }
 
+  function normalizeChatTarget(room, participant, message) {
+    const targetId = String(message.targetId || "");
+    const replyTo = String(message.replyTo || "");
+    if (targetId) {
+      const target = room.users.get(targetId);
+      if (!target || target.id === participant.id) {
+        throw new RequestError(400, "请选择其他玩家作为互动目标。");
+      }
+    }
+    return {
+      ...(targetId ? { targetId } : {}),
+      ...(replyTo ? { replyTo } : {})
+    };
+  }
+
   function handleChatMessage(room, participant, message) {
     if (!room.chatEnabled) {
       throw new RequestError(403, "房主已经关闭聊天。");
@@ -1370,20 +1497,27 @@ function createGameServer(options = {}) {
     checkChatRate(participant);
     let kind = "text";
     let text;
+    let phraseId = null;
+    let voice = null;
     if (message.kind === "quick") {
-      text = QUICK_PHRASES[message.phraseId];
-      if (!text) {
+      const phrase = QUICK_PHRASE_MAP.get(String(message.phraseId || ""));
+      if (!phrase) {
         throw new RequestError(400, "快捷语不存在。");
       }
       kind = "quick";
+      text = phrase.text;
+      phraseId = phrase.id;
+      voice = message.voice === "f" ? "f" : "m";
     } else {
       text = normalizeChatText(message.text);
     }
+    const direction = normalizeChatTarget(room, participant, message);
     const chatMessage = appendChat(room, {
       id: nextChatId(room),
       kind,
       text,
-      ...(kind === "quick" ? { phraseId: message.phraseId } : {}),
+      ...(phraseId ? { phraseId, voice } : {}),
+      ...direction,
       userId: participant.id,
       name: participant.name,
       avatarUrl: participant.avatarUrl,
@@ -1411,11 +1545,13 @@ function createGameServer(options = {}) {
       throw new RequestError(429, "投掷太快，请稍等一下。");
     }
     participant.lastEmoteAt = now;
+    const replyTo = String(message.replyTo || "");
     const chatMessage = appendChat(room, {
       id: nextChatId(room),
       kind: "emote",
       item: message.item,
       targetId: target.id,
+      ...(replyTo ? { replyTo } : {}),
       text: "",
       userId: participant.id,
       name: participant.name,
@@ -1664,12 +1800,39 @@ function createGameServer(options = {}) {
       room.chatEnabled = Boolean(message.enabled);
       return;
     }
+    if (message.type === "host:end") {
+      if (!room.game) {
+        throw new RequestError(409, "牌局尚未开始。");
+      }
+      cancelAutoNext(room);
+      clearLook(room);
+      cancelPresentation(room);
+      for (const entry of room.users.values()) {
+        entry.rewindEligible = false;
+        entry.pendingSeatRelease = false;
+      }
+      room.game.tableOver = {
+        status: "ended",
+        reason: "房主已结束本桌"
+      };
+      if (room.game.summary) {
+        room.game.summary.tableOver = Engine.clone(room.game.tableOver);
+      }
+      room.status = "matchOver";
+      room.paused = false;
+      room.waitingReturn = false;
+      appendSystemChat(room, room.game.tableOver.reason);
+      return;
+    }
     throw new RequestError(400, "未知的房主操作。");
   }
 
   function handleAction(room, participant, message) {
     if (room.presentation) {
       throw new RequestError(409, "正在发牌，请稍候。");
+    }
+    if (room.look) {
+      throw new RequestError(409, "请先完成看牌选择。");
     }
     if (!room.game || room.status !== "playing") {
       throw new RequestError(409, "牌局尚未开始。");
@@ -1687,7 +1850,7 @@ function createGameServer(options = {}) {
       throw new RequestError(409, "这手牌已经结束，请等待最新状态。");
     }
     const requestId = String(message.requestId || "");
-    const requestKey = `${message.handNo}:${requestId}`;
+    const requestKey = message.handNo + ":" + requestId;
     if (requestId) {
       room.processedRequests ||= new Map();
       const seen = room.processedRequests.get(participant.id) || [];
@@ -1704,6 +1867,21 @@ function createGameServer(options = {}) {
       type: action.type,
       amount: action.amount
     });
+    if (action.type === "raise") {
+      broadcastEvent(room, {
+        type: "table:fx",
+        kind: "raise",
+        amount: room.game.currentBet || 0,
+        seat: participant.seat
+      });
+    } else if (action.type === "all_in") {
+      broadcastEvent(room, {
+        type: "table:fx",
+        kind: "all",
+        amount: room.game.currentBet || 0,
+        seat: participant.seat
+      });
+    }
     if (requestId) {
       const seen = room.processedRequests.get(participant.id) || [];
       seen.push(requestKey);
@@ -1728,6 +1906,9 @@ function createGameServer(options = {}) {
     if (room.presentation) {
       throw new RequestError(409, "正在发牌，请稍候。");
     }
+    if (room.look) {
+      throw new RequestError(409, "请先完成看牌选择。");
+    }
     if (!room.game || room.status !== "playing") {
       throw new RequestError(409, "牌局尚未开始。");
     }
@@ -1738,7 +1919,7 @@ function createGameServer(options = {}) {
       throw new RequestError(409, "这手牌已经结束。");
     }
     const requestId = String(message.requestId || "");
-    const requestKey = `${message.handNo}:early:${requestId}`;
+    const requestKey = message.handNo + ":early:" + requestId;
     room.processedRequests ||= new Map();
     const seen = room.processedRequests.get(participant.id) || [];
     if (requestId && seen.includes(requestKey)) {
@@ -1761,33 +1942,64 @@ function createGameServer(options = {}) {
     }
   }
 
-  function handleRevivalDecide(room, participant, message) {
-    const window = room.revivalWindow;
-    if (!window) {
-      throw new RequestError(409, "当前不在回溯选择阶段。");
+  function handleLookChoose(room, participant, message) {
+    const look = room.look;
+    if (!look) {
+      throw new RequestError(409, "当前不在看牌选择阶段。");
+    }
+    if (message.handNo !== look.handNo || message.phase !== look.phase) {
+      throw new RequestError(409, "看牌选择已经结束，请等待最新状态。");
     }
     if (
-      !participant.rewindEligible ||
       participant.seat === null ||
+      !look.eligibleSeats.has(participant.seat) ||
       participant.pendingRemoval ||
       participant.leaving
     ) {
-      throw new RequestError(403, "你当前没有回溯选择资格。");
+      throw new RequestError(403, "你当前没有看牌选择资格。");
     }
-    if (window.decisions.has(participant.id)) {
-      throw new RequestError(409, "本次回溯选择已经提交。");
+    if (look.decisions.get(participant.seat) !== "pending") {
+      throw new RequestError(409, "本次看牌选择已经提交。");
     }
-    if (Date.now() > window.deadline) {
-      throw new RequestError(409, "回溯选择已经结束。");
+    if (message.choice !== "see" && message.choice !== "blind") {
+      throw new RequestError(400, "请选择看牌或闷牌。");
     }
-    window.decisions.set(participant.id, {
-      accept: Boolean(message.accept),
-      decidedAt: Date.now()
-    });
-    if (maybeFinalizeRevivalWindow(room, broadcast)) {
-      return;
+    if (message.choice === "blind" && !look.canBlind) {
+      throw new RequestError(409, "本桌下注上限不足，当前只能选择看牌。");
     }
-    broadcast(room);
+    look.decisions.set(participant.seat, message.choice);
+    const allDecided = Array.from(look.eligibleSeats).every(
+      (seat) => look.decisions.get(seat) !== "pending"
+    );
+    if (allDecided) {
+      completeLookPhase(room);
+    }
+  }
+
+  function handleLookReveal(room, participant, message) {
+    if (room.presentation) {
+      throw new RequestError(409, "正在发牌，请稍候。");
+    }
+    if (room.look) {
+      throw new RequestError(409, "请先完成当前看牌选择。");
+    }
+    if (!room.game || room.status !== "playing") {
+      throw new RequestError(409, "牌局尚未开始。");
+    }
+    if (participant.seat === null) {
+      throw new RequestError(403, "旁观者不能查看底牌。");
+    }
+    if (
+      message.handNo !== room.game.handNo ||
+      message.phase !== room.game.phase
+    ) {
+      throw new RequestError(409, "当前回合已经结束。");
+    }
+    try {
+      Engine.revealBlindCard(room.game, participant.seat);
+    } catch (error) {
+      throw new RequestError(409, error.message || "当前不能查看底牌。");
+    }
   }
 
   function handleSocketMessage(socket, raw) {
@@ -1828,6 +2040,19 @@ function createGameServer(options = {}) {
         touchRoom(room);
         sendSocket(socket, makeRoomView(room, participant));
         broadcast(room);
+        if (
+          room.waitingReturn &&
+          room.game?.phase === "complete" &&
+          !room.paused &&
+          seatedAutoRevivalCandidates(room).every((entry) => entry.connected)
+        ) {
+          try {
+            room.waitingReturn = false;
+            requestNextHand(room, broadcast);
+          } catch {
+            room.waitingReturn = true;
+          }
+        }
         return;
       }
 
@@ -1843,8 +2068,10 @@ function createGameServer(options = {}) {
         renameParticipant(room, participant, message.name);
       } else if (message.type === "early-fold") {
         handleEarlyFold(room, participant, message);
-      } else if (message.type === "revival:decide") {
-        handleRevivalDecide(room, participant, message);
+      } else if (message.type === "look:choose") {
+        handleLookChoose(room, participant, message);
+      } else if (message.type === "look:reveal") {
+        handleLookReveal(room, participant, message);
       } else if (message.type === "chat:send") {
         handleChatMessage(room, participant, message);
       } else if (message.type === "emote:throw") {
@@ -1870,6 +2097,8 @@ function createGameServer(options = {}) {
       } else if (message.type === "host:chat:clear") {
         handleHostCommand(room, participant, message);
       } else if (message.type === "host:chat:enable") {
+        handleHostCommand(room, participant, message);
+      } else if (message.type === "host:end") {
         handleHostCommand(room, participant, message);
       } else if (message.type === "leave") {
         leaveParticipant(room, participant);
@@ -1928,9 +2157,15 @@ function createGameServer(options = {}) {
         participant.socket = null;
         participant.connected = false;
         touchRoom(room);
-        if (!maybeFinalizeRevivalWindow(room, broadcast)) {
-          broadcast(room);
+        const candidates = seatedAutoRevivalCandidates(room);
+        if (
+          room.game?.phase === "complete" &&
+          candidates.some((entry) => !entry.connected)
+        ) {
+          cancelAutoNext(room);
+          room.waitingReturn = true;
         }
+        broadcast(room);
       }
     });
   });
@@ -2045,7 +2280,7 @@ function createGameServer(options = {}) {
           status: "lobby",
           paused: false,
           autoNextMs: defaultAutoNextMs,
-          revivalWindowMs: defaultRevivalWindowMs,
+          lookWindowMs: defaultLookWindowMs,
           dealTimings: defaultDealTimings,
           nextHandAt: null,
           autoTimer: null,
@@ -2058,8 +2293,9 @@ function createGameServer(options = {}) {
           chatEnabled: true,
           chatMessages: [],
           chatSequence: 0,
-          revivalWindow: null,
-          revivalTimer: null,
+          look: null,
+          lookTimer: null,
+          waitingReturn: false,
           avatarIds: new Set(),
           createdAt: now,
           lastActiveAt: now,
@@ -2172,7 +2408,11 @@ function createGameServer(options = {}) {
           requestUrl.pathname === "/" ||
           requestUrl.pathname === "/index.html"
         ) {
-          serveFile(request, response, path.join(ROOT, "index.html"));
+          response.writeHead(302, {
+            ...SECURITY_HEADERS,
+            location: "/online.html"
+          });
+          response.end();
           return;
         }
         if (

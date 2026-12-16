@@ -1,8 +1,10 @@
 work/*
 !work/engine.test.js
 !work/online-server.test.js
+!work/blind-v13.test.js
 !work/ui-smoke.test.js
 !work/identity-orientation-smoke.js
 outputs/work/
 .env
 *.log
+live_capture/

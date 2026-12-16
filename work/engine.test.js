@@ -245,7 +245,7 @@ test("folding all opponents ends the hand without drawing a third card", () => {
   assert.equal(state.summary.winners.includes(opener), true);
 });
 
-test("side pots use eligibility layers and return uncalled excess", () => {
+test("the best hand takes the entire pot without side pots", () => {
   const state = Engine.createGame({ seed: 404, playerCount: 4 });
   Engine.startNextHand(state);
   state.players.forEach((player) => {
@@ -266,8 +266,8 @@ test("side pots use eligibility layers and return uncalled excess", () => {
     { 0: strong, 1: middle, 2: weak },
     null
   );
-  assert.equal(state.players[0].stack, 350);
-  assert.equal(state.players[1].stack, 200);
+  assert.equal(state.players[0].stack, 550);
+  assert.equal(state.players[1].stack, 0);
   assert.equal(state.players[2].stack, 0);
   assert.equal(state.players[3].stack, 0);
   assert.equal(
@@ -301,7 +301,7 @@ test("equal winners split the pot immediately", () => {
   assert.equal(state.players[0].stack + state.players[2].stack, 110);
 });
 
-test("a tied side-pot layer is split immediately", () => {
+test("the strongest hand takes the entire pot when lower players tie", () => {
   const state = Engine.createGame({ seed: 506, playerCount: 3 });
   state.players.forEach((player) => {
     player.stack = 0;
@@ -320,9 +320,9 @@ test("a tied side-pot layer is split immediately", () => {
     },
     null
   );
-  assert.equal(state.players[0].stack, 150);
-  assert.equal(state.players[1].stack, 50);
-  assert.equal(state.players[2].stack, 50);
+  assert.equal(state.players[0].stack, 250);
+  assert.equal(state.players[1].stack, 0);
+  assert.equal(state.players[2].stack, 0);
   assert.equal(
     result.awards.reduce((sum, award) => sum + award.amount, 0),
     250
