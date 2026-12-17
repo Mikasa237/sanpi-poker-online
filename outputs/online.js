@@ -4654,7 +4654,8 @@
     state.hostToken = loadHostToken();
     if (state.hostPortalMode) {
       const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
-      const incomingToken = hash.get("owner");
+      const query = new URLSearchParams(location.search);
+      const incomingToken = hash.get("owner") || query.get("owner");
       if (incomingToken) {
         state.hostToken = incomingToken;
         saveHostToken(incomingToken);

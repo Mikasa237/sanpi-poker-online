@@ -55,8 +55,14 @@
 
       function targetFor(baseUrl) {
         const base = String(baseUrl || "").replace(/\/+$/, "");
-        const hash = location.hash.startsWith("#owner=") ? location.hash : "";
-        return hash ? `${base}/host${hash}` : `${base}/online.html`;
+        const hashToken = location.hash.startsWith("#owner=")
+          ? location.hash.slice("#owner=".length)
+          : "";
+        const queryToken = new URLSearchParams(location.search).get("owner") || "";
+        const ownerToken = hashToken || queryToken;
+        return ownerToken
+          ? `${base}/host?owner=${encodeURIComponent(ownerToken)}`
+          : `${base}/online.html`;
       }
 
       async function fetchNtfyUrls() {
