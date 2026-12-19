@@ -157,6 +157,16 @@
 
       async function connect() {
         try {
+          // Keep the active game on the same server while other hosts refresh their tunnels.
+          const preferred = "https://npjdaur5rz6iub58.hostc.app";
+          const privateLink = location.hash.startsWith("#owner=") || new URLSearchParams(location.search).has("owner");
+          if (!privateLink && Date.now() < Date.parse("2026-12-19T18:44:36.306Z") && await healthCheck(preferred)) {
+            const target = targetFor(preferred);
+            enter.setAttribute("href", target);
+            status.textContent = "已连接，正在进入…";
+            location.replace(target);
+            return;
+          }
           const candidates = await fetchPublishedUrls();
           for (const baseUrl of candidates) {
             if (await healthCheck(baseUrl)) {
