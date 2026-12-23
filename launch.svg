@@ -21,172 +21,114 @@
   <text x="450" y="222" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="78" font-weight="900" fill="#251b08">三</text>
   <text x="450" y="326" text-anchor="middle" font-family="Songti SC, serif" font-size="54" font-weight="700" letter-spacing="8" fill="#f2f8f4">三皮牌局</text>
   <text id="status" x="450" y="378" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="20" fill="#a9c8ba">正在连接当前牌桌…</text>
-  <a id="enter" href="https://github.com/Mikasa237/sanpi-poker-online" target="_top">
+  <a id="enter" href="#" target="_top">
     <rect x="297" y="420" width="306" height="64" rx="16" fill="url(#gold)"/>
     <text x="450" y="461" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="800" fill="#211807">进入牌桌</text>
   </a>
   <text x="450" y="526" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="14" fill="#779688">固定入口不会变化 · 电脑开机联网后自动恢复</text>
   <script><![CDATA[
     (() => {
-      const RUNTIME_URLS = [
-        "https://raw.githubusercontent.com/Mikasa237/sanpi-poker-online/main/tunnel.json",
-        "https://raw.githack.com/Mikasa237/sanpi-poker-online/main/tunnel.json",
-        "https://cdn.jsdelivr.net/gh/Mikasa237/sanpi-poker-online@main/tunnel.json"
+      const sources = [
+        "https://cdn.jsdelivr.net/gh/Mikasa237/sanpi-poker-online@sanpi-live/routes.json",
+        "https://raw.githubusercontent.com/Mikasa237/sanpi-poker-online/sanpi-live/routes.json",
+        "https://fastly.jsdelivr.net/gh/Mikasa237/sanpi-poker-online@sanpi-live/routes.json"
       ];
-      const NTFY_URL =
-        "https://ntfy.sh/sanpi-1967e892780a467d91b8d4ae/json?poll=1&since=all";
+      const query = new URLSearchParams(location.search);
+      const room = query.get("room");
+      const expectedServer = query.get("server");
+      const owner = new URLSearchParams(location.hash.slice(1)).get("owner") || query.get("owner");
       const status = document.getElementById("status");
       const enter = document.getElementById("enter");
+      const label = enter.querySelector("text");
+      let running = false;
+      let retry;
 
-      async function fetchJson(url, timeoutMs = 6000) {
+      async function getJson(url) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const timer = setTimeout(() => controller.abort(), 6500);
         try {
-          const response = await fetch(`${url}?t=${Date.now()}`, {
-            cache: "no-store",
-            signal: controller.signal
+          const result = await fetch(url + "?t=" + Date.now(), {
+            cache: "no-store", signal: controller.signal, referrerPolicy: "no-referrer"
           });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          return await response.json();
+          if (!result.ok) throw new Error("unreachable");
+          return await result.json();
         } finally {
           clearTimeout(timer);
         }
       }
 
-      function targetFor(baseUrl) {
-        const base = String(baseUrl || "").replace(/\/+$/, "");
-        const hashToken = location.hash.startsWith("#owner=")
-          ? location.hash.slice("#owner=".length)
-          : "";
-        const queryToken = new URLSearchParams(location.search).get("owner") || "";
-        const ownerToken = hashToken || queryToken;
-        return ownerToken
-          ? `${base}/host?owner=${encodeURIComponent(ownerToken)}`
-          : `${base}/online.html`;
-      }
-
-      async function fetchNtfyUrls() {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 6000);
-        try {
-          const response = await fetch(NTFY_URL, {
-            cache: "no-store",
-            signal: controller.signal
-          });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const text = await response.text();
-          return text
-            .split(/\n+/)
-            .filter(Boolean)
-            .map((line) => JSON.parse(line))
-            .filter((entry) => entry.event === "message")
-            .map((entry) => entry.message)
-            .reverse();
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      async function fetchPublishedUrls() {
-        const valid = (entry) => {
-          const candidate = String(entry || "").replace(/\/+$/, "");
-          return /^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9-]+\.(?:app\.lhr\.life|free\.pinggy\.net|run\.pinggy-free\.link))$/i.test(
-            candidate
-          )
-            ? candidate
-            : "";
-        };
-        const runtimeCandidates = new Set();
-        const runtimeResponses = await Promise.allSettled(
-          RUNTIME_URLS.map((url) => fetchJson(url))
-        );
-        for (const result of runtimeResponses) {
-          if (result.status !== "fulfilled") continue;
-          const value = result.value;
-          const entries = Array.isArray(value)
-            ? value
-            : [value].filter(Boolean).map((item) => item.url);
-          for (const entry of entries) {
-            const candidate = valid(entry);
-            if (candidate) runtimeCandidates.add(candidate);
+      function probe(base, id) {
+        return new Promise((resolve, reject) => {
+          const socket = new WebSocket(base.replace("https:", "wss:") + "/probe");
+          const timer = setTimeout(fail, 7000);
+          function fail() {
+            clearTimeout(timer);
+            reject(new Error("probe failed"));
+            socket.close();
           }
-        }
-        const ntfyCandidates = [];
-        try {
-          for (const entry of await fetchNtfyUrls()) {
-            const candidate = valid(entry);
-            if (
-              candidate &&
-              !runtimeCandidates.has(candidate) &&
-              !ntfyCandidates.includes(candidate)
-            ) {
-              ntfyCandidates.push(candidate);
+          socket.onerror = fail;
+          socket.onclose = () => {
+            clearTimeout(timer);
+            reject(new Error("closed"));
+          };
+          socket.onmessage = event => {
+            try {
+              const reply = JSON.parse(event.data);
+              if (reply.type !== "net:ready" || reply.serverId !== id) return fail();
+              clearTimeout(timer);
+              resolve();
+              socket.close();
+            } catch {
+              fail();
             }
-          }
-        } catch {
-          // The published tunnel.json remains the primary source.
-        }
-        return Array.from(runtimeCandidates).concat(ntfyCandidates.slice(0, 8));
+          };
+        });
       }
 
-      async function healthCheck(baseUrl) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
-        try {
-          if (/\.(?:free\.pinggy\.net|run\.pinggy-free\.link)$/i.test(new URL(baseUrl).hostname)) {
-            await fetch(`${baseUrl}/api/health?t=${Date.now()}`, {
-              mode: "no-cors",
-              cache: "no-store",
-              signal: controller.signal
-            });
-            return true;
-          }
-          const response = await fetch(`${baseUrl}/api/health?t=${Date.now()}`, {
-            cache: "no-store",
-            signal: controller.signal
-          });
-          if (!response.ok) return false;
-          const health = await response.json();
-          return health.ok === true;
-        } catch {
-          return false;
-        } finally {
-          clearTimeout(timer);
-        }
+      async function measure(base, id) {
+        const [health] = await Promise.all([getJson(base + "/api/health"), probe(base, id)]);
+        if (!health.ok || health.serverId !== id) throw new Error("wrong table");
+        return base;
       }
 
       async function connect() {
+        if (running) return;
+        running = true;
+        clearTimeout(retry);
+        status.textContent = "正在检测牌桌连接…";
+        label.textContent = "连接中";
+        const checks = new Map();
+        const attempts = sources.map(async source => {
+          const { routes, serverId } = await getJson(source);
+          if (!serverId || (expectedServer && serverId !== expectedServer)) throw new Error("stale");
+          const valid = routes.filter(url => /^https:\/\/[a-z0-9-]+\.(?:(?:z[0-9]+\.)?trycloudflare\.com|hostc\.app)$/i.test(url));
+          return Promise.any(valid.map(url => {
+            const key = serverId + url;
+            if (!checks.has(key)) checks.set(key, measure(url, serverId));
+            return checks.get(key);
+          }));
+        });
         try {
-          // Keep the active game on the same server while other hosts refresh their tunnels.
-          const preferred = "https://npjdaur5rz6iub58.hostc.app";
-          const privateLink = location.hash.startsWith("#owner=") || new URLSearchParams(location.search).has("owner");
-          if (!privateLink && Date.now() < Date.parse("2026-12-19T18:44:36.306Z") && await healthCheck(preferred)) {
-            const target = targetFor(preferred);
-            enter.setAttribute("href", target);
-            status.textContent = "已连接，正在进入…";
-            location.replace(target);
-            return;
-          }
-          const candidates = await fetchPublishedUrls();
-          for (const baseUrl of candidates) {
-            if (await healthCheck(baseUrl)) {
-              const target = targetFor(baseUrl);
-              enter.setAttribute("href", target);
-              status.textContent = "已连接，正在进入…";
-              location.replace(target);
-              return;
-            }
-          }
-          throw new Error("电脑端牌桌尚未就绪");
+          const base = await Promise.any(attempts);
+          let target = base + "/online.html";
+          if (room && /^[A-Z0-9]{6}$/.test(room)) target = base + "/room/" + room;
+          else if (owner) target = base + "/host#owner=" + encodeURIComponent(owner);
+          enter.setAttribute("href", target);
+          label.textContent = "进入牌桌";
+          status.textContent = "已连接，正在进入…";
+          location.replace(target);
         } catch {
-          status.textContent = "牌桌暂时离线，请确认电脑已开机联网";
-          enter.setAttribute(
-            "href",
-            "https://github.com/Mikasa237/sanpi-poker-online"
-          );
+          status.textContent = room ? "暂时连不上这桌，请确认邀请仍有效" : "牌桌暂时离线，稍后自动重试";
+          label.textContent = "重新连接";
+          running = false;
+          retry = setTimeout(connect, 8000);
         }
       }
-
+      enter.addEventListener("click", event => {
+        if (enter.getAttribute("href") !== "#") return;
+        event.preventDefault();
+        connect();
+      });
       connect();
     })();
   ]]></script>
