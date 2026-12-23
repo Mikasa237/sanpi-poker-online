@@ -30,12 +30,16 @@
     (() => {
       const sources = [
         "https://cdn.jsdelivr.net/gh/Mikasa237/sanpi-poker-online@sanpi-live/routes.json",
+        "https://raw.githubusercontent.com/Mikasa237/sanpi-poker-online/refs/heads/sanpi-live/routes.json",
         "https://raw.githubusercontent.com/Mikasa237/sanpi-poker-online/sanpi-live/routes.json",
         "https://fastly.jsdelivr.net/gh/Mikasa237/sanpi-poker-online@sanpi-live/routes.json"
       ];
       const query = new URLSearchParams(location.search);
       const room = query.get("room");
       const expectedServer = query.get("server");
+      if (room && /^[0-9a-f-]{36}$/.test(expectedServer)) {
+        sources.unshift(sources[0].replace("routes.json", "routes-" + expectedServer + ".json"));
+      }
       const owner = new URLSearchParams(location.hash.slice(1)).get("owner") || query.get("owner");
       const status = document.getElementById("status");
       const enter = document.getElementById("enter");
@@ -100,11 +104,14 @@
         const checks = new Map();
         const attempts = sources.map(async source => {
           const { routes, serverId } = await getJson(source);
-          if (!serverId || (expectedServer && serverId !== expectedServer)) throw new Error("stale");
+          if (!serverId) throw new Error("stale");
+          // A surviving tunnel can already serve the invited room after a reboot,
+          // even while the directory still advertises its old instance ID.
+          const requiredId = expectedServer || serverId;
           const valid = routes.filter(url => /^https:\/\/[a-z0-9-]+\.(?:(?:z[0-9]+\.)?trycloudflare\.com|hostc\.app)$/i.test(url));
           return Promise.any(valid.map(url => {
-            const key = serverId + url;
-            if (!checks.has(key)) checks.set(key, measure(url, serverId));
+            const key = requiredId + url;
+            if (!checks.has(key)) checks.set(key, measure(url, requiredId));
             return checks.get(key);
           }));
         });
